@@ -1,37 +1,41 @@
 /**
- * DF18 logo geometry, redrawn from logo/DF18.png (1024×846 canvas coordinates).
- * Shared by the React <Logo> component and scripts/generate-brand.ts so every variant stays identical.
+ * DF18 logo geometry, taken from the official vector logo (logo/logo_df18_vector.svg),
+ * in its 1024×846 canvas coordinates.
+ * Shared by the React logo components and scripts/generate-brand.ts so every variant stays identical.
  */
 
-export const LOGO_VIEWBOX = { full: '84 22 836 800', mark: '176 24 654 798' } as const
+export const LOGO_VIEWBOX = { full: '86 23 834 800', mark: '176 23 654 800' } as const
+
+/** Visual center of the logo (prism axis / vertical middle), used to position it in compositions. */
+export const LOGO_CENTER = { x: 503, y: 423 } as const
 
 export const shapes = {
   /** Isometric slab above the prism, split into lit (left) and shaded (right) faces. */
-  topLeft: 'M188 213 L503 37 L503 389 Z',
-  topRight: 'M503 37 L817 213 L503 389 Z',
+  topLeft: 'M503 37 L503 400 L188 213 Z',
+  topRight: 'M503 37 L818 213 L503 400 Z',
   /** Isometric slab below the prism. */
-  bottomLeft: 'M190 632 L503 456 L503 808 Z',
-  bottomRight: 'M503 456 L815 632 L503 808 Z',
+  bottomLeft: 'M503 455 L503 810 L190 632 Z',
+  bottomRight: 'M503 455 L815 632 L503 810 Z',
   /** Whole slabs, used by single-color variants to avoid a seam between the halves. */
-  top: 'M188 213 L503 37 L817 213 L503 389 Z',
-  bottom: 'M190 632 L503 456 L815 632 L503 808 Z',
+  top: 'M188 213 L503 37 L818 213 L503 400 Z',
+  bottom: 'M190 632 L503 455 L815 632 L503 810 Z',
   /** Vertical hexagonal prism. */
-  prism: 'M503 150 L651 233 L651 612 L503 695 L355 612 L355 233 Z',
-  prismLeft: 'M503 150 L503 695 L355 612 L355 233 Z',
-  prismRight: 'M503 150 L651 233 L651 612 L503 695 Z',
+  prism: 'M503 150 L652 235 L652 610 L503 695 L355 610 L355 235 Z',
+  prismLeft: 'M503 150 L503 695 L355 610 L355 235 Z',
+  prismRight: 'M503 150 L652 235 L652 610 L503 695 Z',
   /** The white "F". */
-  f: 'M429 260 H621 Q625 260 625 264 V326 Q625 330 621 330 H520 V380 H608 Q612 380 612 384 V456 Q612 460 608 460 H520 V581 Q520 585 516 585 H429 Q425 585 425 581 V264 Q425 260 429 260 Z',
+  f: 'M424 260 H627 V350 H520 V382 H615 V462 H520 V588 H424 Z',
   /** The "D" on the left. */
-  d: 'M100 328 H172 A93 92.5 0 0 1 172 513 H100 Z',
+  d: 'M100 327 H172 A93 94 0 0 1 172 515 H100 Z',
   /** The "1". */
-  one: 'M671 349 L710 331 Q714 329 719 329 H736 Q741 329 741 334 V509 Q741 514 736 514 H708 Q703 514 703 509 V376 L677 386 Q669 389 669 381 V356 Q669 351 671 349 Z',
+  one: 'M706 330 H744 V513 H706 V383 L670 398 V356 Z',
 } as const
 
 /** The "8" is drawn as two stroked rounded rectangles. */
 export const eight = {
-  strokeWidth: 34,
-  top: { x: 790, y: 342, width: 90, height: 61, rx: 30 },
-  bottom: { x: 783, y: 430, width: 104, height: 70, rx: 34 },
+  strokeWidth: 30,
+  top: { x: 787, y: 341, width: 98, height: 72, rx: 36 },
+  bottom: { x: 781, y: 421, width: 110, height: 80, rx: 40 },
 } as const
 
 export type LogoPalette = {
@@ -46,27 +50,27 @@ export type LogoPalette = {
 }
 
 export const palettes = {
-  /** Original colors, for light backgrounds. */
+  /** Official colors, for light backgrounds. */
   color: {
-    slateLight: '#3A4A5E',
-    slateDark: '#1C2A3A',
-    prismLeft: '#3BB4CC',
-    prismRight: '#1A8FC8',
+    slateLight: '#3A4B60',
+    slateDark: '#1B2838',
+    prismLeft: '#3DB3CC',
+    prismRight: '#1A92C4',
     f: '#FFFFFF',
-    d: '#3BB4CC',
-    digits: '#1A8FC8',
-    glow: '#3BB4CC',
+    d: '#3DB3CC',
+    digits: '#1A8CC0',
+    glow: null,
   },
   /** Navy faces lifted so the slabs stay visible on dark backgrounds. */
   dark: {
     slateLight: '#5A6E87',
     slateDark: '#34465D',
-    prismLeft: '#3BB4CC',
-    prismRight: '#1A8FC8',
+    prismLeft: '#3DB3CC',
+    prismRight: '#1A92C4',
     f: '#FFFFFF',
-    d: '#3BB4CC',
+    d: '#3DB3CC',
     digits: '#2FA3DB',
-    glow: '#3BB4CC',
+    glow: '#3DB3CC',
   },
 } satisfies Record<string, LogoPalette>
 
@@ -98,7 +102,7 @@ export function logoSvg(options: SvgOptions): string {
   if (p.glow) {
     parts.push(
       '<defs><filter id="g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter></defs>',
-      `<path d="${shapes.prism}" fill="${p.glow}" opacity=".45" filter="url(#g)"/>`,
+      `<path d="${shapes.prism}" fill="${p.glow}" opacity=".4" filter="url(#g)"/>`,
     )
   }
   if (mono) {

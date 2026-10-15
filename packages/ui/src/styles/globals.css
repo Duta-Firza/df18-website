@@ -159,7 +159,13 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    scroll-padding-top: 6rem;
+  }
+  /*
+   * Keep anchor targets clear of the sticky header with scroll-margin, not html scroll-padding:
+   * Next.js treats content above the scroll-padding as off-screen and scrolls the page on navigation.
+   */
+  [id] {
+    scroll-margin-top: 5.5rem;
   }
   body {
     background-color: var(--bg);

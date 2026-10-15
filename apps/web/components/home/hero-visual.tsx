@@ -1,25 +1,39 @@
-import { shapes } from '@df18/ui/brand/logo-geometry'
+import type { IconName, PillarKey } from '@df18/content'
+import { LOGO_CENTER, shapes } from '@df18/ui/brand/logo-geometry'
+import { logoColorVars, LogoShapes } from '@df18/ui/components/logo'
 import { cn } from '@df18/ui/lib/cn'
 import { Icon } from '@/components/icon'
 import { pillarTheme } from '@/lib/pillar-theme'
-import type { IconName, PillarKey } from '@df18/content'
 
 type Node = { key: PillarKey; icon: IconName; label: string; meta: string }
 
+/** Where the full logo sits in the 600×600 composition. */
+const CENTER = { x: 300, y: 285 }
+const SCALE = 0.62
+const logoTransform = `translate(${CENTER.x} ${CENTER.y}) scale(${SCALE}) translate(${-LOGO_CENTER.x} ${-LOGO_CENTER.y})`
+
 /**
- * Isometric hero illustration built from the logo's prism: orbit rings, data links to the three
- * pillars and a scan sweep. SVG + CSS only; motion is disabled under prefers-reduced-motion.
+ * Pillar chip anchors, placed around the logo so they never cover the D, the prism or the "18":
+ * top-left, top-right and below the bottom slab.
+ */
+const anchors = [
+  { x: 100, y: 78 },
+  { x: 500, y: 78 },
+  { x: 300, y: 572 },
+] as const
+
+/**
+ * Hero illustration: the complete DF18 logo floating over isometric orbit rings, with data links to
+ * the three pillars and a scan sweep across the prism. SVG + CSS only; motion stops under
+ * prefers-reduced-motion.
  */
 export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
-  // Node anchors in the 600×600 viewBox, matching the absolutely positioned chips below.
-  const anchors = [
-    { x: 92, y: 168 },
-    { x: 512, y: 236 },
-    { x: 150, y: 470 },
-  ]
   return (
     <div
-      className="relative mx-auto aspect-square w-[76%] max-w-[34rem] sm:w-full [--hv-slate-d:#1C2A3A] [--hv-slate-l:#3A4A5E] dark:[--hv-slate-d:#2B3B50] dark:[--hv-slate-l:#4E6179]"
+      className={cn(
+        'relative mx-auto aspect-square w-[80%] max-w-[34rem] sm:w-full',
+        logoColorVars,
+      )}
       aria-hidden
     >
       <div className="absolute inset-[4%] bg-[radial-gradient(circle,rgb(var(--glow)/0.3),transparent_60%)]" />
@@ -36,20 +50,20 @@ export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
             <stop offset="1" stopColor="#3BB4CC" stopOpacity="0" />
           </linearGradient>
           <clipPath id="hv-prism">
-            <path d={shapes.prism} transform="translate(300 300) scale(.46) translate(-503 -422)" />
+            <path d={shapes.prism} transform={logoTransform} />
           </clipPath>
-          <path id="hv-orbit-a" d="M60 330a240 120 0 1 0 480 0a240 120 0 1 0-480 0" />
-          <path id="hv-orbit-b" d="M110 330a190 95 0 1 1 380 0a190 95 0 1 1-380 0" />
+          <path id="hv-orbit-a" d="M40 330a260 125 0 1 0 520 0a260 125 0 1 0-520 0" />
+          <path id="hv-orbit-b" d="M95 330a205 98 0 1 1 410 0a205 98 0 1 1-410 0" />
         </defs>
 
         {/* Orbit rings (isometric ellipses). */}
         <g fill="none" strokeLinecap="round">
-          <ellipse cx="300" cy="330" rx="270" ry="135" stroke="var(--line-strong)" />
+          <ellipse cx="300" cy="330" rx="290" ry="140" stroke="var(--line-strong)" />
           <ellipse
             cx="300"
             cy="330"
-            rx="240"
-            ry="120"
+            rx="260"
+            ry="125"
             stroke="#3BB4CC"
             strokeOpacity=".35"
             strokeDasharray="2 10"
@@ -58,29 +72,21 @@ export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
           <ellipse
             cx="300"
             cy="330"
-            rx="190"
-            ry="95"
+            rx="205"
+            ry="98"
             stroke="#1A8FC8"
             strokeOpacity=".4"
             strokeDasharray="14 18"
-            className="motion-safe:animate-dash [animation-duration:4s] [animation-direction:reverse]"
-          />
-          <ellipse
-            cx="300"
-            cy="330"
-            rx="130"
-            ry="65"
-            stroke="var(--line-strong)"
-            strokeDasharray="1 6"
+            className="motion-safe:animate-dash [animation-direction:reverse] [animation-duration:4s]"
           />
         </g>
 
-        {/* Data links from the core to each pillar node. */}
+        {/* Data links from the core to each pillar chip. */}
         <g fill="none" strokeWidth="1.5">
           {anchors.map((a, i) => (
             <path
               key={i}
-              d={`M300 300 Q ${(300 + a.x) / 2} ${Math.min(300, a.y) - 40} ${a.x} ${a.y}`}
+              d={`M${CENTER.x} ${CENTER.y} Q ${(CENTER.x + a.x) / 2} ${a.y < CENTER.y ? a.y + 20 : a.y - 20} ${a.x} ${a.y}`}
               stroke="url(#hv-link)"
               strokeDasharray="4 8"
               className="motion-safe:animate-dash [animation-duration:2.2s]"
@@ -107,17 +113,9 @@ export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
           </circle>
         </g>
 
-        {/* The DF18 prism, floating. */}
-        <g className="motion-safe:animate-float [transform-box:fill-box]">
-          <g transform="translate(300 300) scale(.46) translate(-503 -422)">
-            <path d={shapes.topLeft} fill="var(--hv-slate-l)" />
-            <path d={shapes.topRight} fill="var(--hv-slate-d)" />
-            <path d={shapes.bottomLeft} fill="var(--hv-slate-l)" />
-            <path d={shapes.bottomRight} fill="var(--hv-slate-d)" />
-            <path d={shapes.prismLeft} fill="#3BB4CC" />
-            <path d={shapes.prismRight} fill="#1A8FC8" />
-            <path d={shapes.f} fill="#fff" />
-          </g>
+        {/* The complete DF18 logo, floating, with a scan sweep across the prism. */}
+        <g className="motion-safe:animate-float">
+          <LogoShapes transform={logoTransform} />
           <g clipPath="url(#hv-prism)">
             <rect
               x="200"
@@ -127,7 +125,7 @@ export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
               fill="url(#hv-scan)"
               className="motion-reduce:hidden"
             >
-              <animate attributeName="y" values="120;420;120" dur="6s" repeatCount="indefinite" />
+              <animate attributeName="y" values="110;420;110" dur="6s" repeatCount="indefinite" />
             </rect>
           </g>
         </g>
@@ -141,7 +139,7 @@ export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
           <div
             key={node.key}
             className={cn(
-              'absolute flex -translate-x-1/2 bg-surface/90 -translate-y-1/2 items-center gap-2.5 rounded-xl border py-2 pr-3.5 pl-2 shadow-card',
+              'absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2.5 rounded-xl border bg-surface/90 py-2 pr-3.5 pl-2 shadow-card',
               theme.border,
             )}
             style={{ left: `${(a.x / 600) * 100}%`, top: `${(a.y / 600) * 100}%` }}

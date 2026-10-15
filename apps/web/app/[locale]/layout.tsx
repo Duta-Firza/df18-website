@@ -53,6 +53,8 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
     <html
       lang={locale}
       data-theme="dark"
+      // Lets Next.js switch off CSS smooth scrolling while it restores scroll on navigation.
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${display.variable} ${sans.variable} ${mono.variable}`}
     >
