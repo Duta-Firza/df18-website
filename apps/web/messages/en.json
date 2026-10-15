@@ -1,0 +1,95 @@
+{
+  "common": {
+    "skipToContent": "Skip to content",
+    "learnMore": "Learn more",
+    "viewAll": "View all",
+    "external": "Opens an external site",
+    "draftNotice": "Draft content — pending DF18 review",
+    "placeholder": "sample"
+  },
+  "nav": {
+    "solutions": "Solutions",
+    "about": "About",
+    "csirt": "DF18-CSIRT",
+    "insights": "Insights",
+    "trust": "Trust Center",
+    "contact": "Contact",
+    "support": "Support",
+    "reportIncident": "Report an incident",
+    "contactUs": "Contact us",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "allSolutions": "All solutions",
+    "exploreSolutions": "Explore all {pillar} solutions",
+    "primary": "Main navigation"
+  },
+  "theme": {
+    "toggle": "Toggle theme",
+    "dark": "Dark mode",
+    "light": "Light mode"
+  },
+  "locale": {
+    "switch": "Change language",
+    "id": "Bahasa Indonesia",
+    "en": "English"
+  },
+  "status": {
+    "soc": "24/7 SOC",
+    "operational": "Operational",
+    "iso": "ISO/IEC 27001",
+    "csirt": "CSIRT on standby"
+  },
+  "ticker": {
+    "label": "Threat intel"
+  },
+  "home": {
+    "pillarServices": "{count} services",
+    "reportIncident": "Report an incident",
+    "rfc2350": "RFC 2350 document",
+    "pgp": "PGP fingerprint",
+    "incidentTypes": "Incident types handled",
+    "companyCerts": "Company certifications",
+    "staffCerts": "Team certifications",
+    "partners": "Technology partners",
+    "runTest": "Run test",
+    "published": "Published",
+    "source": "Source"
+  },
+  "pillar": {
+    "servicesTitle": "{pillar} services",
+    "whyTitle": "Why DF18",
+    "approachTitle": "Our approach",
+    "step": "Step {n}",
+    "otherPillars": "Other pillars"
+  },
+  "service": {
+    "featuresTitle": "What you get",
+    "outcomesTitle": "Business outcomes",
+    "faqTitle": "Frequently asked questions",
+    "relatedTitle": "Related services",
+    "consult": "Discuss your requirements",
+    "consultDescription": "Our team will help define the right scope for your organisation.",
+    "backTo": "Back to {pillar}"
+  },
+  "footer": {
+    "solutions": "Solutions",
+    "company": "Company",
+    "contact": "Contact",
+    "officeHours": "Office hours",
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions",
+    "rights": "All rights reserved.",
+    "certifiedBy": "ISO/IEC 27001 certified Information Security Management System",
+    "csirtContact": "CSIRT contact",
+    "pgpKey": "PGP public key"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for may have moved or is no longer available.",
+    "home": "Back to home"
+  },
+  "meta": {
+    "title": "DF18 — Cyber Security, Digital Power & Core Banking",
+    "description": "PT Duta Firza Mulia (DF18) delivers integrated Cyber Security, Digital Power, and Core Banking solutions."
+  }
+}

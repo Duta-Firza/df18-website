@@ -1,0 +1,95 @@
+{
+  "common": {
+    "skipToContent": "Langsung ke konten",
+    "learnMore": "Selengkapnya",
+    "viewAll": "Lihat semua",
+    "external": "Membuka situs eksternal",
+    "draftNotice": "Draf konten — menunggu review tim DF18",
+    "placeholder": "contoh"
+  },
+  "nav": {
+    "solutions": "Solusi",
+    "about": "Tentang Kami",
+    "csirt": "DF18-CSIRT",
+    "insights": "Insight",
+    "trust": "Trust Center",
+    "contact": "Kontak",
+    "support": "Support",
+    "reportIncident": "Lapor Insiden",
+    "contactUs": "Hubungi Kami",
+    "openMenu": "Buka menu",
+    "closeMenu": "Tutup menu",
+    "allSolutions": "Semua solusi",
+    "exploreSolutions": "Lihat semua solusi {pillar}",
+    "primary": "Navigasi utama"
+  },
+  "theme": {
+    "toggle": "Ganti tema",
+    "dark": "Mode gelap",
+    "light": "Mode terang"
+  },
+  "locale": {
+    "switch": "Ganti bahasa",
+    "id": "Bahasa Indonesia",
+    "en": "English"
+  },
+  "status": {
+    "soc": "SOC 24/7",
+    "operational": "Operasional",
+    "iso": "ISO/IEC 27001",
+    "csirt": "CSIRT siaga"
+  },
+  "ticker": {
+    "label": "Threat intel"
+  },
+  "home": {
+    "pillarServices": "{count} layanan",
+    "reportIncident": "Laporkan insiden",
+    "rfc2350": "Dokumen RFC 2350",
+    "pgp": "Sidik jari PGP",
+    "incidentTypes": "Jenis insiden yang ditangani",
+    "companyCerts": "Sertifikasi perusahaan",
+    "staffCerts": "Sertifikasi tim",
+    "partners": "Mitra teknologi",
+    "runTest": "Jalankan uji",
+    "published": "Dipublikasikan",
+    "source": "Sumber"
+  },
+  "pillar": {
+    "servicesTitle": "Layanan {pillar}",
+    "whyTitle": "Mengapa DF18",
+    "approachTitle": "Pendekatan kami",
+    "step": "Langkah {n}",
+    "otherPillars": "Pilar lainnya"
+  },
+  "service": {
+    "featuresTitle": "Yang Anda dapatkan",
+    "outcomesTitle": "Dampak bagi bisnis",
+    "faqTitle": "Pertanyaan umum",
+    "relatedTitle": "Layanan terkait",
+    "consult": "Konsultasikan kebutuhan Anda",
+    "consultDescription": "Tim kami akan membantu menentukan cakupan yang tepat untuk organisasi Anda.",
+    "backTo": "Kembali ke {pillar}"
+  },
+  "footer": {
+    "solutions": "Solusi",
+    "company": "Perusahaan",
+    "contact": "Kontak",
+    "officeHours": "Jam kantor",
+    "privacy": "Kebijakan Privasi",
+    "terms": "Syarat & Ketentuan",
+    "rights": "Hak cipta dilindungi.",
+    "certifiedBy": "Sistem Manajemen Keamanan Informasi tersertifikasi ISO/IEC 27001",
+    "csirtContact": "Kontak CSIRT",
+    "pgpKey": "Kunci publik PGP"
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "description": "Halaman yang Anda cari mungkin telah dipindahkan atau tidak tersedia.",
+    "home": "Kembali ke beranda"
+  },
+  "meta": {
+    "title": "DF18 — Cyber Security, Digital Power & Core Banking",
+    "description": "PT Duta Firza Mulia (DF18) menghadirkan solusi Cyber Security, Digital Power, dan Core Banking yang terintegrasi."
+  }
+}

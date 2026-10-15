@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+onlyBuiltDependencies:
+  - sharp
+  - '@tailwindcss/oxide'
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - '@swc/core'
+  - unrs-resolver

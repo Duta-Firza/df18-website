@@ -1,0 +1,18 @@
+node_modules
+.next
+.turbo
+dist
+out
+coverage
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+!.env.example
+.DS_Store
+/playwright-report
+/test-results
+/screenshots
+
+# Legacy site snapshots (reference only, ~40MB)
+/old-web

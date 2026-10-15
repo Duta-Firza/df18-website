@@ -1,0 +1,317 @@
+@import 'tailwindcss';
+
+/* Components shipped by this package. Apps add their own @source for app code. */
+@source '../';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+/* ---------------------------------------------------------------------------
+ * Design tokens. Brand colors come from logo/DF18.png:
+ *   cyan #3BB4CC · blue #1A8FC8 · slate #3A4A5E · navy #1C2A3A
+ * Light mode uses darker accents for text so contrast passes WCAG AA.
+ * ------------------------------------------------------------------------- */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f6fa;
+  --bg-deep: #e8eef5;
+  --surface: #ffffff;
+  --surface-2: #eef3f8;
+  --elevated: #ffffff;
+  --fg: #0a1626;
+  --muted: #44586d;
+  --subtle: #5b6f84;
+  --line: rgb(16 42 72 / 0.1);
+  --line-strong: rgb(16 42 72 / 0.18);
+  --primary: #0e7fa0;
+  --primary-hover: #0b6a86;
+  --primary-fg: #ffffff;
+  --accent: #1a74c8;
+  --cyber: #0e7fa0;
+  --power: #a35f00;
+  --banking: #4b51d4;
+  --danger: #c2341b;
+  --success: #12825a;
+  --glow: 14 127 160;
+  --grid: rgb(14 127 160 / 0.07);
+  --plate: #ffffff;
+  --shadow: 0 1px 2px rgb(10 22 38 / 0.06), 0 8px 24px -12px rgb(10 22 38 / 0.18);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #060b15;
+  --bg-deep: #03070e;
+  --surface: #0a1322;
+  --surface-2: #0e1a2d;
+  --elevated: #122238;
+  --fg: #e6eff8;
+  --muted: #9cb0c4;
+  --subtle: #71879e;
+  --line: rgb(148 197 233 / 0.11);
+  --line-strong: rgb(148 197 233 / 0.2);
+  --primary: #3bb4cc;
+  --primary-hover: #62c7db;
+  --primary-fg: #03131b;
+  --accent: #2fa3db;
+  --cyber: #3bb4cc;
+  --power: #f5b83d;
+  --banking: #8f96ff;
+  --danger: #ff6b55;
+  --success: #34d399;
+  --glow: 59 180 204;
+  --grid: rgb(59 180 204 / 0.07);
+  --plate: #f4f7fa;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-elevated: var(--elevated);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-cyber: var(--cyber);
+  --color-power: var(--power);
+  --color-banking: var(--banking);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-plate: var(--plate);
+  --shadow-card: var(--shadow);
+
+  --font-display: var(--font-display-family), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-family), ui-monospace, 'SFMono-Regular', monospace;
+}
+
+@theme {
+  --color-brand-cyan: #3bb4cc;
+  --color-brand-blue: #1a8fc8;
+  --color-brand-slate: #3a4a5e;
+  --color-brand-navy: #1c2a3a;
+  --color-brand-ink: #060b15;
+
+  --breakpoint-3xl: 112rem;
+
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  --animate-marquee: marquee var(--marquee-duration, 60s) linear infinite;
+  --animate-dash: dash 3s linear infinite;
+  --animate-float: float 8s ease-in-out infinite;
+  --animate-spin-slow: spin 40s linear infinite;
+  --animate-scan: scan 6s ease-in-out infinite;
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.8;
+    }
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes dash {
+    to {
+      stroke-dashoffset: -40;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes scan {
+    0%,
+    100% {
+      transform: translateY(-10%);
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 1;
+    }
+    50% {
+      transform: translateY(110%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: rgb(var(--glow) / 0.35);
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+@layer components {
+  /* Hex grid backdrop echoing the logo's hexagonal prism. */
+  .bg-hex-grid {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 56 16.2v32.3L28 64.7 0 48.5V16.2zM28 64.7V97M0 48.5l-28 16.2M56 48.5l28 16.2' fill='none' stroke='%233BB4CC' stroke-opacity='.16' stroke-width='1'/%3E%3C/svg%3E");
+    background-size: 56px 97px;
+  }
+  .bg-dot-grid {
+    background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .bg-line-grid {
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  .mask-fade-b {
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+  .mask-fade-y {
+    mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+  }
+  .mask-fade-x {
+    mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  }
+  .mask-radial {
+    mask-image: radial-gradient(ellipse at center, #000 30%, transparent 72%);
+  }
+  .text-gradient {
+    background: linear-gradient(100deg, #3bb4cc 0%, #2fa3db 45%, #1a8fc8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  [data-theme='light'] .text-gradient {
+    background-image: linear-gradient(100deg, #0e7fa0 0%, #1a74c8 100%);
+  }
+  /* Card with a hairline gradient border that lights up on hover. */
+  .card-glow {
+    position: relative;
+    isolation: isolate;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    transition:
+      border-color 0.3s,
+      transform 0.3s,
+      box-shadow 0.3s;
+  }
+  .card-glow::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      140deg,
+      rgb(var(--glow) / 0.55),
+      transparent 35%,
+      transparent 65%,
+      rgb(var(--glow) / 0.35)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card-glow:hover::before,
+  .card-glow:focus-within::before {
+    opacity: 1;
+  }
+  .glass {
+    background: color-mix(in oklab, var(--surface) 72%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  }
+  .clip-hex {
+    clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0% 50%);
+  }
+  .clip-chamfer {
+    clip-path: polygon(
+      12px 0,
+      100% 0,
+      100% calc(100% - 12px),
+      calc(100% - 12px) 100%,
+      0 100%,
+      0 12px
+    );
+  }
+}
+
+@layer utilities {
+  /* Progressive reveal on scroll (CSS scroll-driven animations; no JS). */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 22%;
+      }
+    }
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .motion-safe-only {
+      animation: none !important;
+    }
+  }
+}

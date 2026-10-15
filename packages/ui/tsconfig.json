@@ -1,0 +1,4 @@
+{
+  "extends": "@df18/config/tsconfig/react-library.json",
+  "include": ["src"]
+}

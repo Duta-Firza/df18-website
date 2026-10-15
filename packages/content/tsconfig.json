@@ -1,0 +1,4 @@
+{
+  "extends": "@df18/config/tsconfig/base.json",
+  "include": ["src"]
+}
