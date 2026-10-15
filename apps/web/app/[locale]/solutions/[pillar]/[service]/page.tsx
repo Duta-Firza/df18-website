@@ -1,5 +1,4 @@
-import { t as tr, locales } from '@df18/content'
-import { services as allServices } from '@df18/content/fixtures'
+import { t as tr } from '@df18/content'
 import { buttonVariants } from '@df18/ui/components/button'
 import { Container, Section, SectionHeading } from '@df18/ui/components/layout'
 import { cn } from '@df18/ui/lib/cn'
@@ -11,32 +10,34 @@ import { getTranslations } from 'next-intl/server'
 import { Icon } from '@/components/icon'
 import { ContactCta } from '@/components/sections/contact-cta'
 import { DraftNotice, PageHero } from '@/components/solutions/page-hero'
-import { getPillar, getService, getServices } from '@/lib/content'
-import { href, routes } from '@/lib/links'
-import { getLocale } from '@/lib/locale'
+import { getPillar, getService, getServices } from '@/lib/data'
+import { routes } from '@/lib/links'
 import { pillarTheme } from '@/lib/pillar-theme'
+import { jsonLd, pageMetadata } from '@/lib/seo'
+import { getLinker } from '@/lib/server-context'
 
 type Props = PageProps<'/[locale]/solutions/[pillar]/[service]'>
 
-export function generateStaticParams() {
-  return locales.flatMap((locale) =>
-    allServices.map((s) => ({ locale, pillar: s.pillar, service: s.slug })),
-  )
-}
-
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { pillar, service: slug } = await props.params
-  const locale = await getLocale()
-  const service = getService(pillar, slug)
+  const [{ locale, ctx }, service] = await Promise.all([getLinker(), getService(pillar, slug)])
   if (!service) return {}
-  return { title: tr(service.name, locale), description: tr(service.summary, locale) }
+  return pageMetadata({
+    locale,
+    ctx,
+    path: routes.service(pillar, slug),
+    title: service.name,
+    description: service.summary,
+  })
 }
 
 export default async function ServicePage(props: Props) {
   const { pillar: pillarKey, service: slug } = await props.params
-  const locale = await getLocale()
-  const pillar = getPillar(pillarKey)
-  const service = getService(pillarKey, slug)
+  const [{ locale, link, ctx }, pillar, service] = await Promise.all([
+    getLinker(),
+    getPillar(pillarKey),
+    getService(pillarKey, slug),
+  ])
   if (!pillar || !service) notFound()
 
   const t = await getTranslations({ locale, namespace: 'service' })
@@ -44,14 +45,23 @@ export default async function ServicePage(props: Props) {
   const common = await getTranslations({ locale, namespace: 'common' })
   const theme = pillarTheme[pillar.key]
   const pillarName = tr(pillar.name, locale)
-  const related = getServices(pillar.key).filter((s) => s.slug !== service.slug)
+  const related = (await getServices(pillar.key)).filter((s) => s.slug !== service.slug)
+  const serviceLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: tr(service.name, locale),
+    description: tr(service.summary, locale),
+    provider: { '@type': 'Organization', name: 'PT Duta Firza Mulia', url: ctx.webUrl },
+    areaServed: 'ID',
+  }
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(serviceLd) }} />
       <PageHero
         crumbs={[
-          { label: nav('solutions'), href: href(locale, routes.solutions) },
-          { label: pillarName, href: href(locale, routes.pillar(pillar.key)) },
+          { label: nav('solutions'), href: link(routes.solutions) },
+          { label: pillarName, href: link(routes.pillar(pillar.key)) },
           { label: tr(service.name, locale) },
         ]}
         eyebrow={tr(service.headline, locale)}
@@ -61,12 +71,12 @@ export default async function ServicePage(props: Props) {
         notice={service.draft ? <DraftNotice>{common('draftNotice')}</DraftNotice> : null}
         actions={
           <>
-            <Link href={href(locale, routes.contact)} className={buttonVariants({ size: 'lg' })}>
+            <Link href={link(routes.contact)} className={buttonVariants({ size: 'lg' })}>
               {t('consult')}
               <ArrowRight aria-hidden />
             </Link>
             <Link
-              href={href(locale, routes.pillar(pillar.key))}
+              href={link(routes.pillar(pillar.key))}
               className={buttonVariants({ variant: 'ghost', size: 'lg' })}
             >
               <ArrowLeft aria-hidden />
@@ -191,7 +201,7 @@ export default async function ServicePage(props: Props) {
               {related.map((s) => (
                 <li key={s.slug}>
                   <Link
-                    href={href(locale, routes.service(pillar.key, s.slug))}
+                    href={link(routes.service(pillar.key, s.slug))}
                     className="card-glow group flex items-center gap-4 rounded-2xl p-4"
                   >
                     <span
@@ -216,7 +226,7 @@ export default async function ServicePage(props: Props) {
         </Section>
       ) : null}
 
-      <ContactCta locale={locale} />
+      <ContactCta />
     </>
   )
 }

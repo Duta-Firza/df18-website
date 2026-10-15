@@ -11,10 +11,16 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "format": "prettier --write \"**/*.{ts,tsx,json,css,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,json,css,md}\"",
+    "db:migrate": "pnpm --filter @df18/db migrate",
+    "db:seed": "pnpm --filter @df18/db seed",
+    "job": "pnpm --filter @df18/jobs run-job",
+    "test": "turbo run test",
+    "revalidate": "node --env-file-if-exists=.env scripts/revalidate.ts"
   },
   "devDependencies": {
     "prettier": "3.9.10",
+    "tsx": "4.23.15",
     "turbo": "2.11.8",
     "typescript": "6.0.3"
   }

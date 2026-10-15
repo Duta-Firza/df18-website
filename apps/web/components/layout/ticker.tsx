@@ -1,10 +1,12 @@
-import { ticker } from '@df18/content/fixtures'
 import { ArrowUpRight } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
+import { getSettings } from '@/lib/data'
 
-/** Scrolling threat-intel shortcuts. Pure CSS; pauses on hover and stops under reduced motion. */
+/** Scrolling threat-intel shortcuts (managed in site settings). Pure CSS; pauses on hover. */
 export async function Ticker() {
-  const t = await getTranslations('ticker')
+  const [t, settings] = await Promise.all([getTranslations('ticker'), getSettings()])
+  const ticker = settings.ticker ?? []
+  if (!ticker.length) return null
   const items = [...ticker, ...ticker]
   return (
     <div className="relative flex items-center border-y border-line bg-surface/70 font-mono text-xs">
@@ -13,7 +15,7 @@ export async function Ticker() {
         {t('label')}
       </span>
       <div className="group flex-1 overflow-hidden mask-fade-x motion-reduce:overflow-x-auto">
-        <ul className="flex w-max motion-safe:animate-marquee group-hover:[animation-play-state:paused] [--marquee-duration:45s]">
+        <ul className="flex w-max [--marquee-duration:45s] group-hover:[animation-play-state:paused] motion-safe:animate-marquee">
           {items.map((item, i) => (
             <li key={i} aria-hidden={i >= ticker.length ? true : undefined}>
               <a

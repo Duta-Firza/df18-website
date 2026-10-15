@@ -1,58 +1,109 @@
-import type { Locale } from '@df18/content'
+import { t as tr } from '@df18/content'
 import { buttonVariants } from '@df18/ui/components/button'
 import { StatusDot } from '@df18/ui/components/eyebrow'
 import { Logo } from '@df18/ui/components/logo'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { getSolutionsNav } from '@/lib/content'
-import { href, routes } from '@/lib/links'
+import { getSolutionsNav } from '@/lib/data'
+import { routes } from '@/lib/links'
+import { getLinker } from '@/lib/server-context'
 import { DesktopNav } from './desktop-nav'
 import { LocaleSwitcher } from './locale-switcher'
 import { MobileNav } from './mobile-nav'
+import type { HeaderNav } from './nav-items'
 import { ThemeToggle } from './theme-toggle'
 
-export async function SiteHeader({ locale }: { locale: Locale }) {
+export async function SiteHeader() {
+  const { locale, ctx, link } = await getLinker()
   const t = await getTranslations({ locale, namespace: 'nav' })
-  const solutions = getSolutionsNav(locale)
+  const isCsirt = ctx.site === 'csirt'
+
+  const pillars = isCsirt
+    ? []
+    : (await getSolutionsNav()).map((p) => ({
+        key: p.key,
+        icon: p.icon,
+        name: tr(p.name, locale),
+        tagline: tr(p.tagline, locale),
+        services: p.services.map((s) => ({ slug: s.slug, icon: s.icon, name: tr(s.name, locale) })),
+      }))
+
+  const nav: HeaderNav = {
+    site: ctx.site,
+    pillars,
+    links: isCsirt
+      ? [
+          { label: t('csirtHome'), path: routes.csirt },
+          { label: 'RFC 2350', path: routes.rfc2350 },
+          { label: t('threatFeed'), path: routes.threatFeed },
+          { label: 'DF18.co.id', path: '/', external: true },
+        ]
+      : [
+          { label: t('about'), path: routes.about },
+          { label: t('csirt'), path: routes.csirt },
+          { label: t('insights'), path: routes.insights },
+          { label: t('threatIntel'), path: routes.threatIntel },
+          { label: t('trust'), path: routes.trust, wide: true },
+        ],
+    labels: {
+      solutions: t('solutions'),
+      primary: t('primary'),
+      reportIncident: t('reportIncident'),
+      allSolutions: t('allSolutions'),
+      exploreSolutions: t.raw('exploreSolutions') as string,
+      openMenu: t('openMenu'),
+      closeMenu: t('closeMenu'),
+      contactUs: t('contactUs'),
+    },
+  }
+
   return (
     <header className="sticky top-0 z-50 border-b border-line [--header-h:4.25rem]">
       {/* Glass lives on a background layer: backdrop-filter on <header> itself would trap the fixed mobile drawer. */}
       <div aria-hidden className="glass absolute inset-0 -z-10" />
-      <div className="mx-auto flex h-[var(--header-h)] max-w-7xl items-center gap-4 px-4 sm:px-6 lg:gap-8 lg:px-8">
+      <div className="mx-auto flex h-[var(--header-h)] max-w-7xl items-center gap-4 px-4 sm:px-6 lg:gap-6 lg:px-8">
         <Link
-          href={href(locale, '/')}
+          href={link(isCsirt ? routes.csirt : '/')}
           className="flex shrink-0 items-center gap-3"
-          aria-label="DF18 — beranda"
+          aria-label={isCsirt ? 'DF18-CSIRT' : 'DF18'}
         >
           <Logo className="h-9 w-auto sm:h-10" />
-          <span className="hidden border-l border-line pl-3 font-mono text-[10px] leading-tight tracking-[0.2em] text-subtle uppercase xl:block">
-            PT Duta
-            <br />
-            Firza Mulia
-          </span>
+          {isCsirt ? (
+            <span className="border-l border-line pl-3 font-mono text-xs leading-tight font-semibold tracking-[0.2em] text-danger uppercase">
+              CSIRT
+            </span>
+          ) : (
+            <span className="hidden border-l border-line pl-3 font-mono text-[10px] leading-tight tracking-[0.2em] text-subtle uppercase xl:block">
+              PT Duta
+              <br />
+              Firza Mulia
+            </span>
+          )}
         </Link>
-        <DesktopNav locale={locale} solutions={solutions} />
+        <DesktopNav nav={nav} />
         <div className="ml-auto flex items-center gap-2">
           <LocaleSwitcher className="hidden sm:flex" />
           <ThemeToggle className="hidden sm:inline-flex" />
           <Link
-            href={href(locale, routes.reportIncident)}
+            href={link(routes.reportIncident)}
             className={buttonVariants({
-              variant: 'secondary',
+              variant: isCsirt ? 'danger' : 'secondary',
               size: 'sm',
               className: 'hidden md:inline-flex',
             })}
           >
-            <StatusDot tone="danger" />
+            {isCsirt ? null : <StatusDot tone="danger" />}
             {t('reportIncident')}
           </Link>
-          <Link
-            href={href(locale, routes.contact)}
-            className={buttonVariants({ size: 'sm', className: 'hidden sm:inline-flex' })}
-          >
-            {t('contactUs')}
-          </Link>
-          <MobileNav locale={locale} solutions={solutions} />
+          {isCsirt ? null : (
+            <Link
+              href={link(routes.contact)}
+              className={buttonVariants({ size: 'sm', className: 'hidden sm:inline-flex' })}
+            >
+              {t('contactUs')}
+            </Link>
+          )}
+          <MobileNav nav={nav} />
         </div>
       </div>
     </header>

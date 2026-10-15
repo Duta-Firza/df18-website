@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./fixtures": "./src/fixtures/index.ts"
+    "./blocks": "./src/blocks.ts",
+    "./seed": "./src/seed/index.ts",
+    "./rich-text": "./src/rich-text.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -15,5 +17,12 @@
     "@df18/config": "workspace:*",
     "eslint": "9.39.5",
     "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "zod": "4.6.7",
+    "@tiptap/core": "3.32.0",
+    "@tiptap/starter-kit": "3.32.0",
+    "@tiptap/html": "3.32.0",
+    "@tiptap/pm": "3.32.0"
   }
 }

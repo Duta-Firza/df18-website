@@ -1,5 +1,3 @@
-import { t } from '@df18/content'
-import { home } from '@df18/content/fixtures'
 import { logoSvg, palettes } from '@df18/ui/brand/logo-geometry'
 import { ImageResponse } from 'next/og'
 import { isLocale } from '@/i18n/request'
@@ -7,6 +5,11 @@ import { isLocale } from '@/i18n/request'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 export const alt = 'DF18 — Cyber Security, Digital Power & Core Banking'
+
+const headline = {
+  id: 'Fondasi digital yang aman, bertenaga, dan andal.',
+  en: 'Digital foundations that are secure, powered, and resilient.',
+}
 
 /** Default social card; pages without their own image inherit it. */
 export default async function OpengraphImage({ params }: { params: Promise<{ locale: string }> }) {
@@ -35,7 +38,7 @@ export default async function OpengraphImage({ params }: { params: Promise<{ loc
           {'// PROTECT. MONITOR. EVOLVE.'}
         </div>
         <div style={{ fontSize: 60, fontWeight: 700, lineHeight: 1.08, maxWidth: 980 }}>
-          {`${t(home.hero.titleLead, locale)} ${t(home.hero.titleHighlight, locale)}`}
+          {headline[locale]}
         </div>
         <div style={{ display: 'flex', gap: 14, marginTop: 10 }}>
           {pillars.map((p, i) => (

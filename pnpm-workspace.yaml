@@ -9,3 +9,7 @@ ignoredBuiltDependencies:
   - '@parcel/watcher'
   - '@swc/core'
   - unrs-resolver
+
+overrides:
+  # One driver (and BSON) for Mongoose and Better Auth.
+  mongodb: 7.7.0

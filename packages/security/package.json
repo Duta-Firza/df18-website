@@ -1,0 +1,25 @@
+{
+  "name": "@df18/security",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "altcha-lib": "2.6.0",
+    "ipaddr.js": "2.5.0"
+  },
+  "devDependencies": {
+    "@df18/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "vitest": "5.0.4"
+  }
+}

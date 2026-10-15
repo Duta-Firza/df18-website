@@ -33,24 +33,26 @@ export function PageHero({
       </div>
       <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:px-8 lg:pt-14 lg:pb-20">
         <div className="flex flex-col gap-6">
-          <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-subtle">
-              {crumbs.map((crumb, i) => (
-                <li key={i} className="flex items-center gap-1.5">
-                  {i > 0 ? <ChevronRight className="size-3" aria-hidden /> : null}
-                  {crumb.href ? (
-                    <Link href={crumb.href} className="hover:text-fg">
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span aria-current="page" className="text-muted">
-                      {crumb.label}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </nav>
+          {crumbs.length ? (
+            <nav aria-label="Breadcrumb">
+              <ol className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-subtle">
+                {crumbs.map((crumb, i) => (
+                  <li key={i} className="flex items-center gap-1.5">
+                    {i > 0 ? <ChevronRight className="size-3" aria-hidden /> : null}
+                    {crumb.href ? (
+                      <Link href={crumb.href} className="hover:text-fg">
+                        {crumb.label}
+                      </Link>
+                    ) : (
+                      <span aria-current="page" className="text-muted">
+                        {crumb.label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : null}
           {notice}
           {eyebrow ? <Eyebrow className={eyebrowClassName}>{eyebrow}</Eyebrow> : null}
           <h1 className="text-4xl leading-[1.08] font-semibold text-fg sm:text-5xl lg:text-[3.5rem]">

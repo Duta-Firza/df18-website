@@ -27,12 +27,19 @@ const anchors = [
  * the three pillars and a scan sweep across the prism. SVG + CSS only; motion stops under
  * prefers-reduced-motion.
  */
-export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
+export function HeroVisual({
+  nodes,
+  className,
+}: {
+  nodes?: [Node, Node, Node]
+  className?: string
+}) {
   return (
     <div
       className={cn(
         'relative mx-auto aspect-square w-[80%] max-w-[34rem] sm:w-full',
         logoColorVars,
+        className,
       )}
       aria-hidden
     >
@@ -83,7 +90,7 @@ export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
 
         {/* Data links from the core to each pillar chip. */}
         <g fill="none" strokeWidth="1.5">
-          {anchors.map((a, i) => (
+          {(nodes ? anchors : []).map((a, i) => (
             <path
               key={i}
               d={`M${CENTER.x} ${CENTER.y} Q ${(CENTER.x + a.x) / 2} ${a.y < CENTER.y ? a.y + 20 : a.y - 20} ${a.x} ${a.y}`}
@@ -132,7 +139,7 @@ export function HeroVisual({ nodes }: { nodes: [Node, Node, Node] }) {
       </svg>
 
       {/* Pillar chips. */}
-      {nodes.map((node, i) => {
+      {nodes?.map((node, i) => {
         const a = anchors[i]!
         const theme = pillarTheme[node.key]
         return (

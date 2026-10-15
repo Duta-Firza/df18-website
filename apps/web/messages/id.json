@@ -5,7 +5,14 @@
     "viewAll": "Lihat semua",
     "external": "Membuka situs eksternal",
     "draftNotice": "Draf konten — menunggu review tim DF18",
-    "placeholder": "contoh"
+    "placeholder": "contoh",
+    "readMore": "Baca selengkapnya",
+    "empty": "Belum ada konten.",
+    "updated": "Diperbarui",
+    "toc": "Daftar isi",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "download": "Unduh"
   },
   "nav": {
     "solutions": "Solusi",
@@ -21,7 +28,11 @@
     "closeMenu": "Tutup menu",
     "allSolutions": "Semua solusi",
     "exploreSolutions": "Lihat semua solusi {pillar}",
-    "primary": "Navigasi utama"
+    "primary": "Navigasi utama",
+    "csirtHome": "Beranda CSIRT",
+    "threatFeed": "Threat Feed",
+    "threatIntel": "Threat Intel",
+    "backToMain": "Situs utama DF18"
   },
   "theme": {
     "toggle": "Ganti tema",
@@ -81,7 +92,11 @@
     "rights": "Hak cipta dilindungi.",
     "certifiedBy": "Sistem Manajemen Keamanan Informasi tersertifikasi ISO/IEC 27001",
     "csirtContact": "Kontak CSIRT",
-    "pgpKey": "Kunci publik PGP"
+    "pgpKey": "Kunci publik PGP",
+    "csirt": "DF18-CSIRT",
+    "csirtAbout": "Tim tanggap insiden siber PT Duta Firza Mulia.",
+    "securityTxt": "security.txt",
+    "rfc2350": "RFC 2350"
   },
   "notFound": {
     "title": "Halaman tidak ditemukan",
@@ -91,5 +106,55 @@
   "meta": {
     "title": "DF18 — Cyber Security, Digital Power & Core Banking",
     "description": "PT Duta Firza Mulia (DF18) menghadirkan solusi Cyber Security, Digital Power, dan Core Banking yang terintegrasi."
+  },
+  "blocks": {
+    "pgpFingerprint": "Sidik jari",
+    "pgpKeyId": "ID kunci",
+    "pgpDownload": "Unduh kunci publik (.asc)",
+    "feedEmpty": "Feed sedang diperbarui. Silakan kembali beberapa saat lagi.",
+    "postsEmpty": "Belum ada artikel yang dipublikasikan.",
+    "vulnerability": "Kerentanan",
+    "threat": "Ancaman",
+    "strategy": "Strategi",
+    "officeHours": "Jam kantor",
+    "address": "Alamat",
+    "phone": "Telepon",
+    "email": "Email",
+    "openMap": "Buka di Google Maps",
+    "minutesRead": "{n} menit baca",
+    "postType": {
+      "news": "Berita",
+      "insight": "Insight",
+      "advisory": "Advisori"
+    }
+  },
+  "contact": {
+    "name": "Nama lengkap",
+    "company": "Perusahaan / instansi",
+    "email": "Email kerja",
+    "phone": "Telepon (opsional)",
+    "interest": "Topik",
+    "interestGeneral": "Pertanyaan umum",
+    "message": "Pesan",
+    "consent": "Saya menyetujui pemrosesan data sesuai Kebijakan Privasi.",
+    "submit": "Kirim pesan",
+    "sending": "Mengirim…",
+    "success": "Terima kasih! Pesan Anda telah kami terima. Konfirmasi telah dikirim ke email Anda.",
+    "errorGeneric": "Pesan belum terkirim. Silakan coba lagi.",
+    "errorCaptcha": "Verifikasi keamanan gagal. Silakan ulangi.",
+    "errorRate": "Terlalu banyak percobaan. Silakan coba lagi nanti.",
+    "errorValidation": "Periksa kembali isian yang ditandai.",
+    "captchaLabel": "Verifikasi bahwa Anda bukan bot",
+    "required": "Wajib diisi",
+    "invalidEmail": "Alamat email tidak valid",
+    "tooShort": "Terlalu pendek",
+    "csirtNote": "Mengalami insiden siber yang sedang berlangsung?",
+    "csirtLink": "Hubungi DF18-CSIRT"
+  },
+  "post": {
+    "back": "Kembali ke Newsroom",
+    "published": "Dipublikasikan",
+    "share": "Bagikan",
+    "related": "Artikel lainnya"
   }
 }

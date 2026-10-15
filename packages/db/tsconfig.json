@@ -1,0 +1,5 @@
+{
+  "extends": "@df18/config/tsconfig/base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["src"]
+}

@@ -1,23 +1,22 @@
 'use client'
 
-import type { Locale } from '@df18/content'
 import { buttonVariants } from '@df18/ui/components/button'
 import { cn } from '@df18/ui/lib/cn'
 import { ChevronDown, Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useTranslations } from 'next-intl'
 import { useEffect, useId, useState } from 'react'
 import { Icon } from '@/components/icon'
-import type { SolutionsNav } from '@/lib/content'
-import { href, routes, stripLocale } from '@/lib/links'
+import { useLink } from '@/components/site-provider'
+import { routes } from '@/lib/links'
 import { pillarTheme } from '@/lib/pillar-theme'
 import { LocaleSwitcher } from './locale-switcher'
+import type { HeaderNav } from './nav-items'
 import { ThemeToggle } from './theme-toggle'
 
-export function MobileNav({ locale, solutions }: { locale: Locale; solutions: SolutionsNav }) {
-  const t = useTranslations('nav')
-  const pathname = stripLocale(usePathname())
+export function MobileNav({ nav }: { nav: HeaderNav }) {
+  const link = useLink()
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const panelId = useId()
 
@@ -39,21 +38,13 @@ export function MobileNav({ locale, solutions }: { locale: Locale; solutions: So
     }
   }, [open])
 
-  const links = [
-    { label: t('about'), path: routes.about },
-    { label: t('csirt'), path: routes.csirt },
-    { label: t('insights'), path: routes.insights },
-    { label: t('trust'), path: routes.trust },
-    { label: t('contact'), path: routes.contact },
-  ]
-
   return (
     <div className="lg:hidden">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? t('closeMenu') : t('openMenu')}
+        aria-label={open ? nav.labels.closeMenu : nav.labels.openMenu}
         onClick={() => setOpen((v) => !v)}
         className="inline-flex size-9 items-center justify-center rounded-lg border border-line text-fg"
       >
@@ -64,11 +55,13 @@ export function MobileNav({ locale, solutions }: { locale: Locale; solutions: So
         hidden={!open}
         className="fixed inset-x-0 top-[var(--header-h)] bottom-0 z-40 overflow-y-auto border-t border-line bg-bg"
       >
-        <nav aria-label={t('primary')} className="flex flex-col gap-1 px-4 py-6">
-          <p className="px-3 pb-2 font-mono text-xs tracking-widest text-subtle uppercase">
-            {t('solutions')}
-          </p>
-          {solutions.map((pillar) => (
+        <nav aria-label={nav.labels.primary} className="flex flex-col gap-1 px-4 py-6">
+          {nav.pillars.length ? (
+            <p className="px-3 pb-2 font-mono text-xs tracking-widest text-subtle uppercase">
+              {nav.labels.solutions}
+            </p>
+          ) : null}
+          {nav.pillars.map((pillar) => (
             <details key={pillar.key} className="group rounded-xl border border-line bg-surface">
               <summary className="flex cursor-pointer list-none items-center gap-3 p-3 [&::-webkit-details-marker]:hidden">
                 <span
@@ -92,16 +85,16 @@ export function MobileNav({ locale, solutions }: { locale: Locale; solutions: So
               <ul className="flex flex-col border-t border-line p-2">
                 <li>
                   <Link
-                    href={href(locale, routes.pillar(pillar.key))}
+                    href={link(routes.pillar(pillar.key))}
                     className="block rounded-lg px-3 py-2 text-sm font-medium text-primary"
                   >
-                    {t('exploreSolutions', { pillar: pillar.name })}
+                    {nav.labels.exploreSolutions.replace('{pillar}', pillar.name)}
                   </Link>
                 </li>
                 {pillar.services.map((service) => (
                   <li key={service.slug}>
                     <Link
-                      href={href(locale, routes.service(pillar.key, service.slug))}
+                      href={link(routes.service(pillar.key, service.slug))}
                       className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-fg"
                     >
                       {service.name}
@@ -111,25 +104,25 @@ export function MobileNav({ locale, solutions }: { locale: Locale; solutions: So
               </ul>
             </details>
           ))}
-          <div className="my-4 h-px bg-line" />
-          {links.map((link) => (
+          {nav.pillars.length ? <div className="my-4 h-px bg-line" /> : null}
+          {nav.links.map((item) => (
             <Link
-              key={link.path}
-              href={href(locale, link.path)}
+              key={item.path}
+              href={link(item.path)}
               className="rounded-lg px-3 py-3 font-display text-lg font-medium text-fg hover:bg-surface-2"
             >
-              {link.label}
+              {item.label}
             </Link>
           ))}
           <div className="mt-6 grid grid-cols-2 gap-3">
             <Link
-              href={href(locale, routes.reportIncident)}
+              href={link(routes.reportIncident)}
               className={buttonVariants({ variant: 'secondary' })}
             >
-              {t('reportIncident')}
+              {nav.labels.reportIncident}
             </Link>
-            <Link href={href(locale, routes.contact)} className={buttonVariants()}>
-              {t('contactUs')}
+            <Link href={link(routes.contact)} className={buttonVariants()}>
+              {nav.labels.contactUs}
             </Link>
           </div>
           <div className="mt-6 flex items-center justify-between">

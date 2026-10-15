@@ -7,8 +7,10 @@ import { NextIntlClientProvider } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
-import { WEB_URL } from '@/lib/env'
+import { SiteProvider } from '@/components/site-provider'
+import { ALLOW_INDEXING } from '@/lib/env'
 import { display, mono, sans } from '@/lib/fonts'
+import { getSiteContext } from '@/lib/server-context'
 import { isLocale } from '@/i18n/request'
 
 export function generateStaticParams() {
@@ -17,19 +19,24 @@ export function generateStaticParams() {
 
 export async function generateMetadata(props: LayoutProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await props.params
-  const t = await getTranslations({ locale, namespace: 'meta' })
+  const [t, ctx] = await Promise.all([
+    getTranslations({ locale, namespace: 'meta' }),
+    getSiteContext(),
+  ])
+  const isCsirt = ctx.site === 'csirt'
   return {
-    metadataBase: new URL(WEB_URL),
-    title: { default: t('title'), template: '%s — DF18' },
+    metadataBase: new URL(isCsirt && ctx.csirtUrl ? ctx.csirtUrl : ctx.webUrl),
+    title: isCsirt
+      ? { default: 'DF18-CSIRT', template: '%s — DF18-CSIRT' }
+      : { default: t('title'), template: '%s — DF18' },
     description: t('description'),
     applicationName: 'DF18',
     openGraph: {
       type: 'website',
-      siteName: 'DF18 — PT Duta Firza Mulia',
+      siteName: isCsirt ? 'DF18-CSIRT' : 'DF18 — PT Duta Firza Mulia',
       locale: locale === 'id' ? 'id_ID' : 'en_US',
     },
-    // Phase 1 is a review build; indexing is enabled at launch.
-    robots: { index: false, follow: false },
+    robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
   }
 }
 
@@ -46,8 +53,12 @@ const themeScript = `(function(){try{var t=localStorage.getItem('df18-theme');do
 export default async function RootLayout({ children, params }: LayoutProps<'/[locale]'>) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
-  const nonce = (await headers()).get('x-nonce') ?? undefined
-  const t = await getTranslations({ locale, namespace: 'common' })
+  const [requestHeaders, ctx, t] = await Promise.all([
+    headers(),
+    getSiteContext(),
+    getTranslations({ locale, namespace: 'common' }),
+  ])
+  const nonce = requestHeaders.get('x-nonce') ?? undefined
 
   return (
     <html
@@ -55,6 +66,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
       data-theme="dark"
       // Lets Next.js switch off CSS smooth scrolling while it restores scroll on navigation.
       data-scroll-behavior="smooth"
+      data-site={ctx.site}
       suppressHydrationWarning
       className={`${display.variable} ${sans.variable} ${mono.variable}`}
     >
@@ -69,9 +81,11 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
           {t('skipToContent')}
         </a>
         <NextIntlClientProvider>
-          <SiteHeader locale={locale} />
-          <main id="main">{children}</main>
-          <SiteFooter locale={locale} />
+          <SiteProvider value={ctx}>
+            <SiteHeader />
+            <main id="main">{children}</main>
+            <SiteFooter />
+          </SiteProvider>
         </NextIntlClientProvider>
       </body>
     </html>

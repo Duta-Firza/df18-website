@@ -1,22 +1,55 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "tui",
-  "globalDependencies": [".env"],
-  "globalEnv": ["NODE_ENV", "WEB_URL", "CSIRT_URL", "ADMIN_URL"],
+  "globalDependencies": [
+    ".env"
+  ],
+  "globalEnv": [
+    "ADMIN_URL",
+    "ALLOW_INDEXING",
+    "ALTCHA_HMAC_KEY",
+    "CRON_SECRET",
+    "CSIRT_URL",
+    "ENABLE_STYLEGUIDE",
+    "INQUIRY_NOTIFY_TO",
+    "MAIL_FROM",
+    "MONGODB_DB_NAME",
+    "MONGODB_URI",
+    "NODE_ENV",
+    "REVALIDATE_SECRET",
+    "SMTP_URL",
+    "TRUST_PROXY_HOPS",
+    "WEB_URL"
+  ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "dist/**"
+      ]
     },
     "dev": {
       "cache": false,
       "persistent": true
     },
     "lint": {
-      "dependsOn": ["^lint"]
+      "dependsOn": [
+        "^lint"
+      ]
     },
     "typecheck": {
-      "dependsOn": ["^typecheck"]
+      "dependsOn": [
+        "^typecheck"
+      ]
+    },
+    "test": {
+      "dependsOn": [
+        "^build"
+      ]
     }
   }
 }

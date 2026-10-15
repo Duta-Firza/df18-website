@@ -1,27 +1,54 @@
-import { ContactCta } from '@/components/sections/contact-cta'
-import { CsirtSection } from '@/components/home/csirt-section'
-import { Hero } from '@/components/home/hero'
-import { PillarsSection } from '@/components/home/pillars-section'
-import { PostureSection } from '@/components/home/posture-section'
-import { ServicesSection } from '@/components/home/services-section'
-import { ThreatsSection } from '@/components/home/threats-section'
-import { TrustSection } from '@/components/home/trust-section'
-import { WhySection } from '@/components/home/why-section'
-import { getLocale } from '@/lib/locale'
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { RenderPage } from '@/components/blocks/render-page'
+import { getCmsPage } from '@/lib/cms-page'
+import { jsonLd, pageMetadata } from '@/lib/seo'
+import { getLinker } from '@/lib/server-context'
+import { getSettings } from '@/lib/data'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [{ locale, ctx }, { page }] = await Promise.all([getLinker(), getCmsPage([])])
+  if (!page) return {}
+  return pageMetadata({
+    locale,
+    ctx,
+    path: '/',
+    title: page.seo.title,
+    description: page.seo.description,
+  })
+}
 
 export default async function HomePage() {
-  const locale = await getLocale()
+  const [{ page }, { ctx }, settings] = await Promise.all([
+    getCmsPage([]),
+    getLinker(),
+    getSettings(),
+  ])
+  if (!page) notFound()
+  const organization = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: settings.companyName,
+    alternateName: settings.brandName,
+    url: ctx.webUrl,
+    logo: `${ctx.webUrl}/brand/df18-logo.png`,
+    email: settings.emails[0]?.value,
+    telephone: settings.phones[0]?.value,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: settings.address.lines.slice(0, 2).join(', '),
+      addressLocality: 'Jakarta Selatan',
+      postalCode: '12940',
+      addressCountry: 'ID',
+    },
+  }
   return (
     <>
-      <Hero locale={locale} />
-      <PillarsSection locale={locale} />
-      <WhySection locale={locale} />
-      <ServicesSection locale={locale} />
-      <CsirtSection locale={locale} />
-      <TrustSection locale={locale} />
-      <PostureSection locale={locale} />
-      <ThreatsSection locale={locale} />
-      <ContactCta locale={locale} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(organization) }}
+      />
+      <RenderPage page={page} />
     </>
   )
 }

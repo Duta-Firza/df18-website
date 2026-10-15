@@ -106,7 +106,17 @@ export interface SiteSettings {
   emails: { label: Localized; value: string }[]
   officeHours: Localized
   socHours: Localized
-  csirt: { email: string; pgpFingerprint: string; pgpKeyId: string }
+  csirt: {
+    email: string
+    pgpFingerprint: string
+    pgpKeyId: string
+    /** ASCII-armored public key, served at /pgp-key.asc. */
+    pgpPublicKey: string
+  }
+  /** Expiry for /.well-known/security.txt (RFC 9116), ISO date. */
+  securityTxtExpires: string
+  ticker: TickerItem[]
+  stats: Stat[]
 }
 
 export interface TickerItem {
@@ -143,11 +153,41 @@ export interface Stat {
   placeholder?: boolean
 }
 
-export interface ThreatItem {
-  id: string
-  title: string
-  href: string
-  source: string
+export interface RichDoc {
+  type: 'doc'
+  content: unknown[]
+}
+
+export interface Post {
+  slug: string
+  type: 'news' | 'insight' | 'advisory'
+  title: Localized
+  excerpt: Localized
+  content: Localized<RichDoc>
+  cover?: { src: string; alt: Localized; width: number; height: number }
+  tags: string[]
+  author: string
   publishedAt: string
-  severity?: 'critical' | 'high' | 'medium' | 'low'
+  status: 'draft' | 'published'
+}
+
+export interface FeedSource {
+  key: string
+  name: string
+  url: string
+  /** Where items are shown: the corporate threat-intel page, the CSIRT feed, or both. */
+  sites: ('corporate' | 'csirt')[]
+  category: 'vulnerability' | 'threat' | 'strategy'
+  active: boolean
+}
+
+export interface FeedItem {
+  id: string
+  source: string
+  sourceName: string
+  category: FeedSource['category']
+  title: string
+  link: string
+  summary: string
+  publishedAt: string
 }

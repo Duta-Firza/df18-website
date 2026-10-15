@@ -5,7 +5,14 @@
     "viewAll": "View all",
     "external": "Opens an external site",
     "draftNotice": "Draft content — pending DF18 review",
-    "placeholder": "sample"
+    "placeholder": "sample",
+    "readMore": "Read more",
+    "empty": "Nothing here yet.",
+    "updated": "Updated",
+    "toc": "Contents",
+    "copy": "Copy",
+    "copied": "Copied",
+    "download": "Download"
   },
   "nav": {
     "solutions": "Solutions",
@@ -21,7 +28,11 @@
     "closeMenu": "Close menu",
     "allSolutions": "All solutions",
     "exploreSolutions": "Explore all {pillar} solutions",
-    "primary": "Main navigation"
+    "primary": "Main navigation",
+    "csirtHome": "CSIRT home",
+    "threatFeed": "Threat Feed",
+    "threatIntel": "Threat Intel",
+    "backToMain": "DF18 main site"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -81,7 +92,11 @@
     "rights": "All rights reserved.",
     "certifiedBy": "ISO/IEC 27001 certified Information Security Management System",
     "csirtContact": "CSIRT contact",
-    "pgpKey": "PGP public key"
+    "pgpKey": "PGP public key",
+    "csirt": "DF18-CSIRT",
+    "csirtAbout": "The cyber incident response team of PT Duta Firza Mulia.",
+    "securityTxt": "security.txt",
+    "rfc2350": "RFC 2350"
   },
   "notFound": {
     "title": "Page not found",
@@ -91,5 +106,55 @@
   "meta": {
     "title": "DF18 — Cyber Security, Digital Power & Core Banking",
     "description": "PT Duta Firza Mulia (DF18) delivers integrated Cyber Security, Digital Power, and Core Banking solutions."
+  },
+  "blocks": {
+    "pgpFingerprint": "Fingerprint",
+    "pgpKeyId": "Key ID",
+    "pgpDownload": "Download public key (.asc)",
+    "feedEmpty": "The feed is being refreshed. Please check back shortly.",
+    "postsEmpty": "No articles have been published yet.",
+    "vulnerability": "Vulnerability",
+    "threat": "Threat",
+    "strategy": "Strategy",
+    "officeHours": "Office hours",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "openMap": "Open in Google Maps",
+    "minutesRead": "{n} min read",
+    "postType": {
+      "news": "News",
+      "insight": "Insight",
+      "advisory": "Advisory"
+    }
+  },
+  "contact": {
+    "name": "Full name",
+    "company": "Company / organisation",
+    "email": "Work email",
+    "phone": "Phone (optional)",
+    "interest": "Topic",
+    "interestGeneral": "General enquiry",
+    "message": "Message",
+    "consent": "I agree to my data being processed under the Privacy Policy.",
+    "submit": "Send message",
+    "sending": "Sending…",
+    "success": "Thank you! We have received your message and sent a confirmation to your email.",
+    "errorGeneric": "Your message was not sent. Please try again.",
+    "errorCaptcha": "Security verification failed. Please try again.",
+    "errorRate": "Too many attempts. Please try again later.",
+    "errorValidation": "Please check the highlighted fields.",
+    "captchaLabel": "Verify that you are not a bot",
+    "required": "Required",
+    "invalidEmail": "Invalid email address",
+    "tooShort": "Too short",
+    "csirtNote": "Dealing with an ongoing cyber incident?",
+    "csirtLink": "Contact DF18-CSIRT"
+  },
+  "post": {
+    "back": "Back to Newsroom",
+    "published": "Published",
+    "share": "Share",
+    "related": "More articles"
   }
 }

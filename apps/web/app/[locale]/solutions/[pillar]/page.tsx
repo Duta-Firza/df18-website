@@ -1,4 +1,4 @@
-import { t as tr, locales } from '@df18/content'
+import { t as tr } from '@df18/content'
 import { buttonVariants } from '@df18/ui/components/button'
 import { Container, Section, SectionHeading } from '@df18/ui/components/layout'
 import { cn } from '@df18/ui/lib/cn'
@@ -10,44 +10,45 @@ import { getTranslations } from 'next-intl/server'
 import { Icon } from '@/components/icon'
 import { ContactCta } from '@/components/sections/contact-cta'
 import { DraftNotice, PageHero } from '@/components/solutions/page-hero'
-import { getPillar, getPillars, getServices } from '@/lib/content'
-import { href, routes } from '@/lib/links'
-import { getLocale } from '@/lib/locale'
+import { getPillar, getPillars, getServices } from '@/lib/data'
+import { routes } from '@/lib/links'
 import { pillarTheme } from '@/lib/pillar-theme'
-
-export function generateStaticParams() {
-  return locales.flatMap((locale) => getPillars().map((p) => ({ locale, pillar: p.key })))
-}
+import { pageMetadata } from '@/lib/seo'
+import { getLinker } from '@/lib/server-context'
 
 export async function generateMetadata(
   props: PageProps<'/[locale]/solutions/[pillar]'>,
 ): Promise<Metadata> {
   const { pillar: key } = await props.params
-  const locale = await getLocale()
-  const pillar = getPillar(key)
+  const [{ locale, ctx }, pillar] = await Promise.all([getLinker(), getPillar(key)])
   if (!pillar) return {}
-  return { title: tr(pillar.name, locale), description: tr(pillar.summary, locale) }
+  return pageMetadata({
+    locale,
+    ctx,
+    path: routes.pillar(key),
+    title: pillar.name,
+    description: pillar.summary,
+  })
 }
 
 export default async function PillarPage(props: PageProps<'/[locale]/solutions/[pillar]'>) {
   const { pillar: key } = await props.params
-  const locale = await getLocale()
-  const pillar = getPillar(key)
+  const [{ locale, link }, pillar] = await Promise.all([getLinker(), getPillar(key)])
   if (!pillar) notFound()
+  const [services, pillars] = await Promise.all([getServices(pillar.key), getPillars()])
 
   const t = await getTranslations({ locale, namespace: 'pillar' })
   const nav = await getTranslations({ locale, namespace: 'nav' })
   const common = await getTranslations({ locale, namespace: 'common' })
   const theme = pillarTheme[pillar.key]
-  const services = getServices(pillar.key)
   const name = tr(pillar.name, locale)
 
   return (
     <>
       <PageHero
         crumbs={[
-          { label: 'DF18', href: href(locale, '/') },
-          { label: nav('solutions'), href: href(locale, routes.solutions) },
+          { label: 'DF18', href: link('/') },
+          { label: nav('solutions'), href: link(routes.solutions) },
           { label: name },
         ]}
         eyebrow={tr(pillar.tagline, locale)}
@@ -62,7 +63,7 @@ export default async function PillarPage(props: PageProps<'/[locale]/solutions/[
               <ArrowRight aria-hidden />
             </a>
             <Link
-              href={href(locale, routes.contact)}
+              href={link(routes.contact)}
               className={buttonVariants({ variant: 'secondary', size: 'lg' })}
             >
               {nav('contactUs')}
@@ -122,7 +123,7 @@ export default async function PillarPage(props: PageProps<'/[locale]/solutions/[
             {services.map((service) => (
               <Link
                 key={service.slug}
-                href={href(locale, routes.service(pillar.key, service.slug))}
+                href={link(routes.service(pillar.key, service.slug))}
                 className="card-glow reveal group flex flex-col gap-5 rounded-3xl p-7"
               >
                 <div className="flex items-start justify-between">
@@ -207,12 +208,12 @@ export default async function PillarPage(props: PageProps<'/[locale]/solutions/[
             {t('otherPillars')}
           </p>
           <div className="grid gap-4 md:grid-cols-2">
-            {getPillars()
+            {pillars
               .filter((p) => p.key !== pillar.key)
               .map((p) => (
                 <Link
                   key={p.key}
-                  href={href(locale, routes.pillar(p.key))}
+                  href={link(routes.pillar(p.key))}
                   className="card-glow group flex items-center gap-5 rounded-3xl p-6"
                 >
                   <span
@@ -240,7 +241,7 @@ export default async function PillarPage(props: PageProps<'/[locale]/solutions/[
         </Container>
       </Section>
 
-      <ContactCta locale={locale} />
+      <ContactCta />
     </>
   )
 }

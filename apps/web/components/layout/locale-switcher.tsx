@@ -5,12 +5,14 @@ import { cn } from '@df18/ui/lib/cn'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { href, stripLocale } from '@/lib/links'
+import { useLink, useSiteContext } from '@/components/site-provider'
+import { canonicalPath } from '@/lib/links'
 
 export function LocaleSwitcher({ className }: { className?: string }) {
   const t = useTranslations('locale')
   const current = useLocale()
-  const path = stripLocale(usePathname())
+  const link = useLink()
+  const path = canonicalPath(usePathname(), useSiteContext())
   return (
     <nav
       aria-label={t('switch')}
@@ -22,7 +24,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
       {locales.map((locale) => (
         <Link
           key={locale}
-          href={href(locale, path)}
+          href={link(path, locale)}
           hrefLang={locale}
           lang={locale}
           aria-label={t(locale)}

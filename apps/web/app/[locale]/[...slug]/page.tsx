@@ -5,44 +5,48 @@ import { Construction } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { locales } from '@df18/content'
-import { href } from '@/lib/links'
+import { RenderPage } from '@/components/blocks/render-page'
+import { getCmsPage } from '@/lib/cms-page'
 import { plannedPages } from '@/lib/planned-pages'
-import { getLocale } from '@/lib/locale'
+import { pageMetadata } from '@/lib/seo'
+import { getLinker } from '@/lib/server-context'
 
-/**
- * Phase 1 review build: routes that are linked from the navigation but built in later phases
- * render a clear placeholder instead of a 404. In Phase 2 this becomes the CMS page route.
- */
-const planned = plannedPages
+type Props = PageProps<'/[locale]/[...slug]'>
 
-export function generateStaticParams() {
-  return locales.flatMap((locale) =>
-    Object.keys(planned).map((path) => ({ locale, slug: path.split('/') })),
-  )
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { slug } = await props.params
+  const [{ locale, ctx }, { page, path }] = await Promise.all([getLinker(), getCmsPage(slug)])
+  if (page) {
+    return pageMetadata({
+      locale,
+      ctx,
+      path,
+      title: page.seo.title ?? page.title,
+      description: page.seo.description,
+      noindex: page.seo.noindex,
+    })
+  }
+  const planned = plannedPages[slug.join('/')]
+  return planned ? { title: planned[locale], robots: { index: false } } : {}
 }
 
-export async function generateMetadata(props: PageProps<'/[locale]/[...slug]'>): Promise<Metadata> {
+export default async function CmsPage(props: Props) {
   const { slug } = await props.params
-  const locale = await getLocale()
-  const page = planned[slug.join('/')]
-  return page ? { title: page[locale] } : {}
-}
+  const { page } = await getCmsPage(slug)
+  if (page) return <RenderPage page={page} />
 
-export default async function PlannedPage(props: PageProps<'/[locale]/[...slug]'>) {
-  const { slug } = await props.params
-  const locale = await getLocale()
-  const page = planned[slug.join('/')]
-  if (!page) notFound()
+  const planned = plannedPages[slug.join('/')]
+  if (!planned) notFound()
+  const { locale, link } = await getLinker()
   const copy =
     locale === 'id'
       ? {
-          eyebrow: `Dibangun di Phase ${page.phase}`,
+          eyebrow: `Dibangun di Phase ${planned.phase}`,
           body: 'Halaman ini sudah ada di struktur navigasi dan akan dibangun pada fase berikutnya sesuai rencana kerja.',
           back: 'Kembali ke beranda',
         }
       : {
-          eyebrow: `Built in Phase ${page.phase}`,
+          eyebrow: `Built in Phase ${planned.phase}`,
           body: 'This page is part of the navigation structure and will be built in an upcoming phase of the work plan.',
           back: 'Back to home',
         }
@@ -54,9 +58,9 @@ export default async function PlannedPage(props: PageProps<'/[locale]/[...slug]'
           <Construction className="size-7" aria-hidden />
         </span>
         <Eyebrow className="text-power">{copy.eyebrow}</Eyebrow>
-        <h1 className="text-4xl font-semibold text-fg sm:text-5xl">{page[locale]}</h1>
+        <h1 className="text-4xl font-semibold text-fg sm:text-5xl">{planned[locale]}</h1>
         <p className="max-w-lg text-muted">{copy.body}</p>
-        <Link href={href(locale, '/')} className={buttonVariants({ variant: 'secondary' })}>
+        <Link href={link('/')} className={buttonVariants({ variant: 'secondary' })}>
           {copy.back}
         </Link>
       </Container>

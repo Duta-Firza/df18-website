@@ -4,29 +4,42 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build",
-    "start": "next start --port 3000",
+    "dev": "node ../../scripts/with-env.ts next dev --port 3000",
+    "build": "node ../../scripts/with-env.ts next build",
+    "start": "node ../../scripts/with-env.ts next start --port 3000",
     "lint": "eslint .",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "predev": "node ../../scripts/copy-vendor.ts",
+    "prebuild": "node ../../scripts/copy-vendor.ts"
   },
   "dependencies": {
     "@df18/content": "workspace:*",
+    "@df18/db": "workspace:*",
+    "@df18/email": "workspace:*",
+    "@df18/jobs": "workspace:*",
+    "@df18/security": "workspace:*",
     "@df18/ui": "workspace:*",
+    "altcha": "3.4.0",
     "lucide-react": "1.57.0",
     "next": "16.4.1",
     "next-intl": "4.14.9",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@df18/config": "workspace:*",
+    "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "tailwindcss": "4.3.3",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.0.4"
   }
 }
