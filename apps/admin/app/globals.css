@@ -3,6 +3,21 @@
 @source '../components';
 @source '../app';
 
+/* Report chart series (validated for colour-vision deficiency against both surfaces). */
+:root,
+[data-theme='light'] {
+  --chart-1: #0e7fa0;
+  --chart-2: #6250d6;
+}
+[data-theme='dark'] {
+  --chart-1: #2aa3c3;
+  --chart-2: #8f6cf0;
+}
+@theme inline {
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+}
+
 /* Rich text editor (Tiptap runs with injectCSS: false under the strict CSP). */
 .df18-editor {
   color: var(--fg);

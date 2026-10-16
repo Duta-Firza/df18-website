@@ -1,4 +1,10 @@
-import { statusLabel, type TicketStatus } from '@df18/ticketing'
+import {
+  statusLabel,
+  tlpCode,
+  type ImpactLevel,
+  type TicketStatus,
+  type TlpLevel,
+} from '@df18/ticketing'
 import { cn } from '@df18/ui/lib/cn'
 import { CheckCircle2, Info, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -97,4 +103,35 @@ export function Panel({
       {children}
     </Tag>
   )
+}
+
+/** FIRST TLP 2.0 colours: the label in its colour on black, in both themes. */
+const tlpTone: Record<TlpLevel, string> = {
+  clear: 'text-white',
+  green: 'text-[#33ff00]',
+  amber: 'text-[#ffc000]',
+  amber_strict: 'text-[#ffc000]',
+  red: 'text-[#ff2b2b]',
+}
+
+export function TlpChip({ tlp, className }: { tlp: TlpLevel; className?: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-md bg-black px-2 py-0.5 font-mono text-xs font-semibold tracking-wide whitespace-nowrap ring-1 ring-white/15',
+        tlpTone[tlp],
+        className,
+      )}
+    >
+      {tlpCode(tlp)}
+    </span>
+  )
+}
+
+/** Impact/priority colour cue (always paired with a text label). */
+export const impactTone: Record<ImpactLevel, string> = {
+  low: 'bg-subtle',
+  medium: 'bg-primary',
+  high: 'bg-power',
+  critical: 'bg-danger',
 }

@@ -9,10 +9,16 @@ import {
   TicketViewModel,
 } from '@df18/db/models'
 import mongoose, { isValidObjectId, type PipelineStage } from 'mongoose'
+import type { IncidentDetails } from './incident'
 import { activeStatuses, isTicketPriority, isTicketStatus, type TicketPriority, type TicketStatus } from './model'
+import { calendarOf, getSupportSettings } from './settings'
+import { timerStatus, type BusinessCalendar, type SlaMode, type SlaTimer } from './sla'
 import { normalizeTrackingId } from './tracking'
 import type {
   CannedResponse,
+  Csat,
+  SlaTimerView,
+  SlaView,
   CustomerMessage,
   CustomerTicket,
   CustomerTicketSummary,
@@ -52,6 +58,8 @@ function toCategory(d: Doc): TicketCategory {
     calendar: (d.calendar as TicketCategory['calendar']) ?? 'business',
     defaultPriority: (d.defaultPriority as TicketPriority) ?? 'medium',
     agentIds: (d.agentIds as string[]) ?? [],
+    autoAssign: Boolean(d.autoAssign),
+    notifyEmails: (d.notifyEmails as string[]) ?? [],
     active: d.active !== false,
     order: Number(d.order ?? 0),
   }
@@ -84,7 +92,55 @@ function toMessage(d: Doc, files: Map<string, TicketFile>): TicketMessage {
   }
 }
 
-function toSummary(d: Doc, categories: Map<string, TicketCategory>): TicketSummary {
+type RawTimer = Partial<Record<keyof SlaTimer, unknown>>
+const date = (v: unknown) => (v ? new Date(v as string) : null)
+
+function timerView(raw: RawTimer, mode: SlaMode, calendar: BusinessCalendar, now: Date): SlaTimerView {
+  const t: SlaTimer = {
+    targetMinutes: Number(raw.targetMinutes ?? 0),
+    elapsedMs: Number(raw.elapsedMs ?? 0),
+    runningSince: date(raw.runningSince),
+    dueAt: date(raw.dueAt),
+    warnAt: date(raw.warnAt),
+    metAt: date(raw.metAt),
+    warnedAt: date(raw.warnedAt),
+    breachedAt: date(raw.breachedAt),
+  }
+  const status = timerStatus(t, now, { mode, calendar })
+  return {
+    state: status.state,
+    targetMinutes: t.targetMinutes,
+    elapsedMs: status.elapsedMs,
+    remainingMs: status.remainingMs,
+    percent: status.percent,
+    dueAt: iso(t.dueAt),
+    metAt: iso(t.metAt),
+    breachedAt: iso(t.breachedAt),
+  }
+}
+
+/** SLA clocks as of `now` (undefined for tickets without SLA data). */
+function slaView(raw: unknown, calendar: BusinessCalendar | null, now = new Date()): SlaView | undefined {
+  const sla = raw as { mode?: SlaMode; firstResponse?: RawTimer; resolution?: RawTimer } | undefined
+  if (!calendar || !sla?.mode || !sla.firstResponse || !sla.resolution) return undefined
+  return {
+    mode: sla.mode,
+    firstResponse: timerView(sla.firstResponse, sla.mode, calendar, now),
+    resolution: timerView(sla.resolution, sla.mode, calendar, now),
+  }
+}
+
+const toCsat = (raw: unknown): Csat | undefined => {
+  const c = raw as { rating?: number; comment?: string; at?: Date } | undefined
+  return c?.rating ? { rating: c.rating, comment: c.comment || undefined, at: iso(c.at)! } : undefined
+}
+
+function incidentBadge(raw: unknown): TicketSummary['incident'] {
+  const i = raw as IncidentDetails | undefined
+  return i?.incidentType ? { incidentType: i.incidentType, incidentTypeOther: i.incidentTypeOther, tlp: i.tlp, impact: i.impact } : undefined
+}
+
+function toSummary(d: Doc, categories: Map<string, TicketCategory>, calendar: BusinessCalendar | null = null): TicketSummary {
   const requester = d.requester as TicketSummary['requester']
   const assignee = d.assignee as StaffRef | null | undefined
   return {
@@ -104,7 +160,13 @@ function toSummary(d: Doc, categories: Map<string, TicketCategory>): TicketSumma
     replyCount: Number(d.replyCount ?? 0),
     lastActivityAt: iso(d.lastActivityAt)!,
     createdAt: iso(d.createdAt)!,
+    sla: slaView(d.sla, calendar),
+    incident: incidentBadge(d.incident),
   }
+}
+
+async function slaCalendar() {
+  return calendarOf(await getSupportSettings())
 }
 
 async function categoryMap() {
@@ -157,13 +219,15 @@ export async function getCustomerTicket(ticketId: string): Promise<CustomerTicke
   await connectDb()
   const t = await TicketModel.findById(ticketId).lean<Doc>()
   if (!t) return null
-  const [category, messages, files] = await Promise.all([
+  const [category, messages, files, settings] = await Promise.all([
     TicketCategoryModel.findById(t.categoryId).lean<Doc>(),
     TicketMessageModel.find({ ticketId: t._id, ...customerVisible }).sort({ createdAt: 1, _id: 1 }).lean<Doc[]>(),
     TicketFileModel.find({ ticketId: t._id, internal: false }).lean<Doc[]>(),
+    getSupportSettings(),
   ])
   const fileMap = new Map(files.map((f) => [sid(f._id), toFile(f)]))
   const requester = t.requester as CustomerTicket['requester']
+  const csat = toCsat(t.csat)
   return {
     id: sid(t._id),
     number: Number(t.number),
@@ -180,6 +244,9 @@ export async function getCustomerTicket(ticketId: string): Promise<CustomerTicke
     lastActivityAt: iso(t.lastActivityAt)!,
     resolvedAt: iso(t.resolvedAt),
     closedAt: iso(t.closedAt),
+    incident: (t.incident as IncidentDetails | undefined)?.incidentType ? (t.incident as IncidentDetails) : undefined,
+    csat,
+    canRate: settings.csatEnabled && !csat && (t.status === 'resolved' || t.status === 'closed'),
     messages: messages.map((m): CustomerMessage => {
       const full = toMessage(m, fileMap)
       return {
@@ -278,7 +345,9 @@ export type QueueFilters = {
   /** Only tickets whose last public message is from the customer. */
   awaiting?: boolean
   q?: string
-  sort?: 'activity' | 'created' | 'priority'
+  /** SLA: breached (overdue, not met) or at risk (warned, not yet overdue). */
+  sla?: 'breached' | 'at_risk'
+  sort?: 'activity' | 'created' | 'priority' | 'due'
 }
 
 /** Parse queue filters from URL search params (unknown values are ignored). */
@@ -294,11 +363,26 @@ export function parseQueueFilters(sp: Record<string, string | string[] | undefin
     assignee: one('assignee') === 'me' || one('assignee') === 'unassigned' || isId(one('assignee')) ? one('assignee') : undefined,
     awaiting: one('awaiting') === '1' || undefined,
     q: one('q')?.trim().slice(0, 100) || undefined,
-    sort: sort === 'created' || sort === 'priority' ? sort : 'activity',
+    sla: one('sla') === 'breached' || one('sla') === 'at_risk' ? (one('sla') as 'breached' | 'at_risk') : undefined,
+    sort: sort === 'created' || sort === 'priority' || sort === 'due' ? sort : 'activity',
   }
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const timerOpen = (t: 'firstResponse' | 'resolution') => ({ [`sla.${t}.metAt`]: null })
+/** Overdue and not met, on either clock. */
+const breachedFilter = {
+  $or: (['firstResponse', 'resolution'] as const).map((t) => ({ ...timerOpen(t), [`sla.${t}.breachedAt`]: { $ne: null } })),
+}
+/** Warned, not yet overdue, not met. */
+const atRiskFilter = {
+  $or: (['firstResponse', 'resolution'] as const).map((t) => ({
+    ...timerOpen(t),
+    [`sla.${t}.warnedAt`]: { $ne: null },
+    [`sla.${t}.breachedAt`]: null,
+  })),
+}
 
 function queueFilter(scope: StaffScope, f: QueueFilters, meId: string): Record<string, unknown> {
   const filter: Record<string, unknown> = { ...scopeFilter(scope) }
@@ -313,6 +397,10 @@ function queueFilter(scope: StaffScope, f: QueueFilters, meId: string): Record<s
   else if (f.assignee === 'unassigned') filter['assignee.id'] = { $in: [null, ''] }
   else if (f.assignee) filter['assignee.id'] = f.assignee
   if (f.awaiting) filter.awaitingStaff = true
+  const and: Record<string, unknown>[] = []
+  if (f.sla === 'breached') and.push(breachedFilter)
+  if (f.sla === 'at_risk') and.push(atRiskFilter)
+  if (and.length) filter.$and = and
   if (f.q) {
     const q = f.q
     const number = /^#?(\d{1,9})$/.exec(q)
@@ -347,14 +435,22 @@ export async function listStaffTickets(
       },
       { $sort: { _rank: 1, lastActivityAt: -1 } },
     )
+  } else if (filters.sort === 'due') {
+    // Nearest running SLA deadline first; tickets without one last.
+    pipeline.push(
+      { $addFields: { _due: { $min: ['$sla.firstResponse.dueAt', '$sla.resolution.dueAt'] } } },
+      { $addFields: { _noDue: { $cond: [{ $ifNull: ['$_due', false] }, 0, 1] } } },
+      { $sort: { _noDue: 1, _due: 1, lastActivityAt: -1 } },
+    )
   } else pipeline.push({ $sort: filters.sort === 'created' ? { createdAt: -1 } : { lastActivityAt: -1 } })
   pipeline.push({ $skip: skip }, { $limit: pageSize })
-  const [docs, total, categories] = await Promise.all([
+  const [docs, total, categories, calendar] = await Promise.all([
     TicketModel.aggregate<Doc>(pipeline),
     TicketModel.countDocuments(filter),
     categoryMap(),
+    slaCalendar(),
   ])
-  return { items: docs.map((d) => toSummary(d, categories)), total, page, pageSize }
+  return { items: docs.map((d) => toSummary(d, categories, calendar)), total, page, pageSize }
 }
 
 /** Counters for queue tabs and the dashboard, within scope. */
@@ -362,11 +458,13 @@ export async function ticketCounts(scope: StaffScope, meId: string) {
   await connectDb()
   const base = scopeFilter(scope)
   const active = { ...base, status: { $in: [...activeStatuses] } }
-  const [byStatus, mine, unassigned, awaiting] = await Promise.all([
+  const [byStatus, mine, unassigned, awaiting, breached, atRisk] = await Promise.all([
     TicketModel.aggregate<{ _id: TicketStatus; n: number }>([{ $match: base }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
     TicketModel.countDocuments({ ...active, 'assignee.id': meId }),
     TicketModel.countDocuments({ ...active, 'assignee.id': { $in: [null, ''] } }),
     TicketModel.countDocuments({ ...active, awaitingStaff: true }),
+    TicketModel.countDocuments({ ...active, ...breachedFilter }),
+    TicketModel.countDocuments({ ...active, ...atRiskFilter }),
   ])
   const status = Object.fromEntries(byStatus.map((r) => [r._id, r.n])) as Partial<Record<TicketStatus, number>>
   return {
@@ -375,6 +473,8 @@ export async function ticketCounts(scope: StaffScope, meId: string) {
     mine,
     unassigned,
     awaiting,
+    breached,
+    atRisk,
   }
 }
 
@@ -384,15 +484,18 @@ export async function getStaffTicket(scope: StaffScope, id: string): Promise<Sta
   await connectDb()
   const t = await TicketModel.findById(id).lean<Doc>()
   if (!t || !inScope(scope, sid(t.categoryId))) return null
-  const [messages, files, categories] = await Promise.all([
+  const [messages, files, categories, calendar] = await Promise.all([
     TicketMessageModel.find({ ticketId: t._id }).sort({ createdAt: 1, _id: 1 }).lean<Doc[]>(),
     TicketFileModel.find({ ticketId: t._id }).lean<Doc[]>(),
     categoryMap(),
+    slaCalendar(),
   ])
   const fileMap = new Map(files.map((f) => [sid(f._id), toFile(f)]))
   const requester = t.requester as StaffTicket['requester']
   return {
-    ...toSummary(t, categories),
+    ...toSummary(t, categories, calendar),
+    incidentDetails: (t.incident as IncidentDetails | undefined)?.incidentType ? (t.incident as IncidentDetails) : undefined,
+    csat: toCsat(t.csat),
     requester: {
       name: requester.name,
       email: requester.email,

@@ -1,7 +1,5 @@
-import { execFileSync } from 'node:child_process'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { freshContext, helper, linkFrom, screenshot, solveAltcha, WEB, type Mail } from './utils'
 
 /**
  * Support portal end to end, against the running dev server and its database:
@@ -9,39 +7,6 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
  * note → downloads → close/reopen → sign out/in. Everything created is deleted in afterAll.
  * Set E2E_SCREENSHOT_DIR to also save screenshots (desktop dark + mobile light).
  */
-
-const WEB = process.env.WEB_URL ?? 'http://df18.localhost:3000'
-const here = path.dirname(fileURLToPath(import.meta.url))
-const webDir = path.resolve(here, '..')
-const tsx = path.resolve(webDir, '../../node_modules/.bin/tsx')
-const shots = process.env.E2E_SCREENSHOT_DIR
-
-function helper<T>(command: string, args: Record<string, unknown>): T {
-  const out = execFileSync(
-    tsx,
-    [path.join(here, 'support-helper.ts'), command, JSON.stringify(args)],
-    {
-      cwd: webDir,
-      encoding: 'utf8',
-      env: process.env,
-    },
-  )
-  const line = out.split('\n').find((l) => l.startsWith('__RESULT__'))
-  if (!line) throw new Error(`support-helper ${command}: no result\n${out}`)
-  return JSON.parse(line.slice('__RESULT__'.length)) as T
-}
-
-type Mail = { subject: string; html: string; text: string; ref?: { kind: string; id: string } }
-
-/** First link in an outbox email whose URL matches. */
-function linkFrom(mail: Mail | null, pattern: RegExp): string {
-  const hrefs = [...(mail?.html ?? '').matchAll(/href="([^"]+)"/g)].map((m) =>
-    m[1]!.replace(/&amp;/g, '&'),
-  )
-  const found = hrefs.find((h) => pattern.test(h))
-  if (!found) throw new Error(`no link matching ${pattern} in "${mail?.subject}"`)
-  return found
-}
 
 const stamp = Date.now().toString(36)
 const email = `e2e-support-${stamp}@df18.test`
@@ -51,43 +16,6 @@ const password = `Df18-e2e-${stamp}-Qv7#wLp2`
 const subject = `E2E portal check ${stamp}`
 const firstMessage = `Halo tim DF18,\nini pesan uji otomatis.\nDetail: https://example.com/status?id=${stamp}`
 const startedAt = new Date().toISOString()
-
-/** Console errors (CSP violations included) for every page of a context. */
-function watch(context: BrowserContext) {
-  const errors: string[] = []
-  const attach = (page: Page) => {
-    page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(`${page.url()}: ${m.text()}`)
-    })
-    page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
-  }
-  context.pages().forEach(attach)
-  context.on('page', attach)
-  return errors
-}
-
-async function freshContext(browser: Browser, options: Parameters<Browser['newContext']>[0] = {}) {
-  const context = await browser.newContext(options)
-  return { context, errors: watch(context), page: await context.newPage() }
-}
-
-/**
- * The widget starts solving as soon as something in its form gets focus (auto="onfocus"); click it
- * only if that hasn't happened yet, then wait for the proof-of-work payload.
- */
-async function solveAltcha(page: Page) {
-  const widget = page.locator('altcha-widget')
-  const payload = page.locator('input[name=altcha]')
-  await widget.scrollIntoViewIfNeeded()
-  await page.waitForTimeout(300)
-  if (await widget.locator('[data-state="unverified"]').count())
-    await widget.locator('input[type=checkbox]').click()
-  await expect(payload).toHaveValue(/.{20,}/, { timeout: 30_000 })
-}
-
-async function screenshot(page: Page, name: string) {
-  if (shots) await page.screenshot({ path: path.join(shots, `${name}.png`), fullPage: true })
-}
 
 test.describe.configure({ mode: 'serial' })
 

@@ -1,6 +1,13 @@
 import 'server-only'
 import type { Locale } from '@df18/content'
 import { consumeChallenge, hitRateLimit } from '@df18/db'
+import {
+  attachmentErrorMessage,
+  MAX_ATTACHMENTS_PER_MESSAGE,
+  type AttachmentErrorCode,
+  type UploadedFile,
+} from '@df18/ticketing'
+import { TicketError } from '@df18/ticketing/service'
 import { verifyCaptcha } from '@df18/security/captcha'
 import { getClientIp } from '@df18/security/client-ip'
 import { headers } from 'next/headers'
@@ -87,4 +94,60 @@ export function safeNext(value: FormDataEntryValue | null, locale: Locale) {
   if (typeof value === 'string' && /^\/(en\/)?support(\/[\w\-./]*)?(\?[\w=&%-]*)?$/.test(value))
     return value.includes('..') ? href(locale, '/support') : value
   return href(locale, '/support')
+}
+
+const attachmentCodes: readonly string[] = [
+  'empty',
+  'too_large',
+  'too_many',
+  'total_too_large',
+  'type_not_allowed',
+  'unrecognized',
+  'infected',
+  'scan_unavailable',
+] satisfies AttachmentErrorCode[]
+
+/**
+ * Service errors → form state: attachment problems go to the `files` field (with the file name),
+ * everything else is a form-level message.
+ */
+export async function ticketErrorState(error: unknown, locale: Locale): Promise<FormState> {
+  const t = await errorsT(locale)
+  if (!(error instanceof TicketError)) {
+    console.error('[support] ticket action failed', error)
+    return { status: 'error', message: t('generic') }
+  }
+  if (attachmentCodes.includes(error.code)) {
+    const text = attachmentErrorMessage(error.code as AttachmentErrorCode, locale, error.detail)
+    const message = error.file ? `${error.file}: ${text}` : text
+    return { status: 'error', message, fields: { files: message } }
+  }
+  const key =
+    {
+      invalid_category: 'invalidCategory',
+      closed: 'ticketClosed',
+      validation: 'validation',
+      not_found: 'notFound',
+      forbidden: 'notFound',
+    }[error.code as string] ?? 'generic'
+  return { status: 'error', message: t(key) }
+}
+
+/**
+ * Files from `<input type="file" name="files" multiple>`. An input left empty still posts one
+ * zero-byte file, so empty files are dropped rather than reported.
+ */
+export async function uploadedFiles(form: FormData): Promise<UploadedFile[]> {
+  const files = form
+    .getAll('files')
+    .filter((f): f is File => typeof f === 'object' && f !== null && 'arrayBuffer' in f)
+    .filter((f) => f.size > 0)
+  if (files.length > MAX_ATTACHMENTS_PER_MESSAGE) throw new TicketError('too_many')
+  return Promise.all(
+    files.map(async (f) => ({
+      name: f.name,
+      type: f.type,
+      bytes: Buffer.from(await f.arrayBuffer()),
+    })),
+  )
 }

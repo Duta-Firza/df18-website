@@ -10,6 +10,7 @@ import { DocumentMetaBlock } from './document-meta'
 import { FaqBlock } from './faq'
 import { FeatureGridBlock } from './feature-grid'
 import { HeroBlock } from './hero'
+import { IncidentFormBlock } from './incident-form'
 import { PageHeroBlock } from './page-hero'
 import { PgpKeyBlock } from './pgp-key'
 import { PillarGridBlock } from './pillar-grid'
@@ -77,6 +78,8 @@ export async function RenderPage({ page }: { page: Page }) {
         return <PgpKeyBlock {...base} data={block.data} />
       case 'contactForm':
         return <ContactFormBlock {...base} data={block.data} />
+      case 'incidentForm':
+        return <IncidentFormBlock {...base} data={block.data} />
       default:
         return null
     }

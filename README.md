@@ -39,13 +39,13 @@ Kosongkan `CSIRT_URL` untuk menyajikan CSIRT di `WEB_URL/csirt` (satu domain).
 | `pnpm dev` / `pnpm build` / `pnpm --filter @df18/web start` | Jalankan, build, dan serve situs |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` | Lint, cek tipe, unit test (Vitest) |
 | `pnpm --filter @df18/web e2e` | Test end-to-end (Playwright) terhadap server yang sedang berjalan |
-| `pnpm db:migrate` · `pnpm db:seed [--force]` | Index database · konten awal |
-| `pnpm job refresh-feeds` · `pnpm job drain-outbox` · `pnpm job close-resolved-tickets` | Ambil feed RSS · kirim ulang email yang tertunda · tutup tiket yang selesai > 7 hari |
+| `pnpm db:migrate` · `pnpm db:seed [--force]` | Index database + migrasi data (idempoten) · konten awal |
+| `pnpm job refresh-feeds` · `pnpm job drain-outbox` · `pnpm job close-resolved-tickets` · `pnpm job sla-check` | Ambil feed RSS · kirim ulang email yang tertunda · tutup tiket yang selesai > 7 hari · peringatan/pelanggaran SLA |
 | `pnpm revalidate <tag…>` | Hapus cache konten di server yang berjalan (mis. `pages settings`) |
 | `pnpm create-super-admin --email … --name …` | Buat akun Super Admin (password ditanya, atau `SUPER_ADMIN_PASSWORD`) |
 
 Job terjadwal dijalankan oleh `apps/worker` (publikasi terjadwal & antrean email tiap menit, refresh feed tiap 30
-menit, penutupan otomatis tiket tiap jam; aman dijalankan di beberapa instance berkat lock di MongoDB). Di hosting serverless jalankan lewat
+menit, pengecekan SLA tiap menit, penutupan otomatis tiket tiap jam; aman dijalankan di beberapa instance berkat lock di MongoDB). Di hosting serverless jalankan lewat
 `POST /api/cron/<job>` dengan header `Authorization: Bearer $CRON_SECRET`.
 
 ## Struktur
@@ -89,6 +89,13 @@ docs/               rfc2350-v1.1-changelog.md
   agent hanya melihat kategori tempat ia ditugaskan, catatan internal tidak pernah terlihat pelanggan. Lampiran
   disimpan di penyimpanan privat (`PRIVATE_DIR` atau `S3_PRIVATE_BUCKET`) dan hanya bisa diunduh lewat route yang
   mengecek akses; pemindaian virus opsional via clamd (`CLAMAV_HOST`).
+- **DF18-CSIRT & SLA**: laporan insiden diisi lewat formulir di `csirt…/report-incident` (RFC 2350 §6: identitas,
+  tipe laporan, waktu + zona waktu, tipe insiden, dampak, aset, tindakan, TLP, bukti termasuk file PGP) dan masuk
+  sebagai tiket di kategori terbatas "Laporan Insiden Siber"; sirt@ ikut menerima notifikasi. Setiap tiket punya dua
+  jam SLA (respons pertama dan penyelesaian) yang mengikuti jam kerja Senin–Jumat 08.00–17.00 WIB di luar hari libur
+  (24/7 untuk kategori 24/7 dan prioritas Kritis), berhenti saat menunggu pelanggan, memberi peringatan di 75 % dan
+  eskalasi saat terlewati. Target, jam kerja, hari libur, dan penerima eskalasi diatur di Admin → Pengaturan SLA;
+  laporan operasional + ekspor CSV di Admin → Laporan.
 - **Notifikasi formulir kontak**: alamat penerima diatur di Admin → Pengaturan Situs → Notifikasi
   (`INQUIRY_NOTIFY_TO` hanya cadangan).
 - Halaman `/styleguide` hanya aktif di development (atau dengan `ENABLE_STYLEGUIDE=1`).

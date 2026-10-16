@@ -73,6 +73,10 @@ export const blockMeta: Record<BlockType, { label: string; description: string }
     label: 'Formulir kontak',
     description: 'Formulir kontak beserta detail kontak dari Pengaturan Situs.',
   },
+  incidentForm: {
+    label: 'Formulir laporan insiden',
+    description: 'Formulir aduan insiden siber DF18-CSIRT (RFC 2350 §6); laporan masuk sebagai tiket CSIRT.',
+  },
 }
 
 export const blockLabel = (type: string) => blockMeta[type as BlockType]?.label ?? type

@@ -93,8 +93,20 @@ export function TicketCreated(d: CustomerTicketEmail & { categoryName: string; m
 export const ticketCreatedSubject = (d: { locale: Locale; trackingId: string; subject: string }) =>
   d.locale === 'en' ? `[${d.trackingId}] Ticket received: ${d.subject}` : `[${d.trackingId}] Tiket diterima: ${d.subject}`
 
+function RatePrompt({ url, locale }: { url?: string; locale: Locale }) {
+  if (!url) return null
+  return (
+    <Text style={{ ...muted, margin: '16px 0 0' }}>
+      {locale === 'en' ? 'How did we do? ' : 'Bagaimana penanganan kami? '}
+      <a href={url} style={{ color: '#0e7fa0' }}>
+        {locale === 'en' ? 'Rate this ticket' : 'Beri penilaian'}
+      </a>
+    </Text>
+  )
+}
+
 export function TicketReplied(
-  d: CustomerTicketEmail & { staffName: string; message: string; statusText?: string; resolved?: boolean },
+  d: CustomerTicketEmail & { staffName: string; message: string; statusText?: string; resolved?: boolean; rateUrl?: string },
 ) {
   const en = d.locale === 'en'
   return (
@@ -119,6 +131,7 @@ export function TicketReplied(
         </Text>
       ) : null}
       <Linked url={d.url} label={en ? 'Reply to ticket' : 'Balas tiket'} locale={d.locale} />
+      {d.resolved ? <RatePrompt url={d.rateUrl} locale={d.locale} /> : null}
     </EmailLayout>
   )
 }
@@ -126,7 +139,7 @@ export function TicketReplied(
 export const ticketRepliedSubject = (d: { locale: Locale; trackingId: string; subject: string }) =>
   d.locale === 'en' ? `[${d.trackingId}] New reply: ${d.subject}` : `[${d.trackingId}] Balasan baru: ${d.subject}`
 
-export function TicketStatusChanged(d: CustomerTicketEmail & { statusText: string; resolved: boolean }) {
+export function TicketStatusChanged(d: CustomerTicketEmail & { statusText: string; resolved: boolean; rateUrl?: string }) {
   const en = d.locale === 'en'
   return (
     <EmailLayout preview={en ? `Ticket ${d.trackingId}: ${d.statusText}` : `Tiket ${d.trackingId}: ${d.statusText}`} footer={customerFooter[d.locale]}>
@@ -149,6 +162,7 @@ export function TicketStatusChanged(d: CustomerTicketEmail & { statusText: strin
             : 'Riwayat percakapan tetap dapat dilihat di halaman tiket.'}
       </Text>
       <Linked url={d.url} label={en ? 'View ticket' : 'Lihat tiket'} locale={d.locale} />
+      <RatePrompt url={d.rateUrl} locale={d.locale} />
     </EmailLayout>
   )
 }
@@ -303,3 +317,110 @@ export function StaffAssigned(d: StaffTicketEmail & { by: string }) {
 
 export const staffTicketSubject = (kind: 'new' | 'reply' | 'assigned', d: { number: number; subject: string }) =>
   `[#${d.number}] ${{ new: 'Tiket baru', reply: 'Balasan pelanggan', assigned: 'Ditugaskan ke Anda' }[kind]}: ${d.subject}`
+
+// ---------------------------------------------------------------------------------------------
+// DF18-CSIRT incident reports
+
+export type IncidentEmailRows = {
+  incidentType: string
+  impact: string
+  tlp: string
+  occurred: string
+  organization: string
+}
+
+const csirtFooter: Record<Locale, string> = {
+  id: 'Email otomatis DF18-CSIRT. Jangan membalas email ini — tambahkan informasi lewat tombol di atas. Untuk informasi sensitif, gunakan enkripsi PGP DF18-CSIRT (fingerprint DE21 B636 5D54 6759 2468 CA73 E5ED 86CF 1777 B075).',
+  en: 'Automatic email from DF18-CSIRT. Please do not reply — add information with the button above. For sensitive information use DF18-CSIRT PGP encryption (fingerprint DE21 B636 5D54 6759 2468 CA73 E5ED 86CF 1777 B075).',
+}
+
+export function IncidentReceived(d: CustomerTicketEmail & IncidentEmailRows & { urgent: boolean }) {
+  const en = d.locale === 'en'
+  return (
+    <EmailLayout preview={en ? `Incident report ${d.trackingId} received` : `Laporan insiden ${d.trackingId} diterima`} footer={csirtFooter[d.locale]}>
+      <Heading as="h2" style={h2}>
+        {en ? 'DF18-CSIRT has received your incident report' : 'Laporan insiden Anda telah diterima DF18-CSIRT'}
+      </Heading>
+      <Text style={text}>
+        {en
+          ? `Hello ${d.name}, thank you for your report. An analyst will review it and contact you. ${d.urgent ? 'Reports with high or critical impact are handled around the clock; expect a first response within one hour.' : 'You will receive an update as soon as the report has been triaged.'}`
+          : `Halo ${d.name}, terima kasih atas laporan Anda. Analis kami akan meninjau dan menghubungi Anda. ${d.urgent ? 'Laporan berdampak tinggi atau kritis ditangani 24 jam; respons pertama dalam satu jam.' : 'Anda akan menerima kabar setelah laporan selesai ditriase.'}`}
+      </Text>
+      <Meta
+        rows={[
+          [en ? 'Tracking ID' : 'ID pelacakan', d.trackingId],
+          [en ? 'Subject' : 'Judul', d.subject],
+          [en ? 'Incident type' : 'Tipe insiden', d.incidentType],
+          [en ? 'Impact' : 'Dampak', d.impact],
+          [en ? 'Occurred' : 'Waktu insiden', d.occurred],
+          ['TLP', d.tlp],
+        ]}
+      />
+      <Text style={text}>
+        {en
+          ? 'Preserve evidence (logs, affected systems, suspicious emails) and avoid wiping or reinstalling affected systems until advised. If the incident escalates, call +62 21 3973 1540.'
+          : 'Simpan bukti (log, sistem terdampak, email mencurigakan) dan jangan menghapus atau menginstal ulang sistem terdampak sebelum ada arahan. Jika insiden memburuk, hubungi +62 21 3973 1540.'}
+      </Text>
+      <Linked url={d.url} label={en ? 'View report' : 'Lihat laporan'} locale={d.locale} />
+    </EmailLayout>
+  )
+}
+
+export const incidentReceivedSubject = (d: { locale: Locale; trackingId: string }) =>
+  d.locale === 'en' ? `[${d.trackingId}] Incident report received — DF18-CSIRT` : `[${d.trackingId}] Laporan insiden diterima — DF18-CSIRT`
+
+export function StaffNewIncident(d: StaffTicketEmail & IncidentEmailRows & { message: string; reportType: string }) {
+  return (
+    <EmailLayout preview={`Laporan insiden #${d.number}: ${d.subject}`} footer={staffFooter}>
+      <Heading as="h2" style={h2}>
+        Laporan insiden baru: {d.subject}
+      </Heading>
+      <Meta
+        rows={[
+          ['Tiket', `#${d.number} · ${d.trackingId}`],
+          ['Pelapor', d.requester],
+          ['Organisasi', d.organization],
+          ['Tipe laporan', d.reportType],
+          ['Tipe insiden', d.incidentType],
+          ['Dampak / prioritas', `${d.impact} · ${d.priorityText}`],
+          ['Waktu insiden', d.occurred],
+          ['TLP', d.tlp],
+        ]}
+      />
+      <Text style={quote}>{d.message}</Text>
+      <Button href={d.url} style={button}>
+        Buka di admin
+      </Button>
+    </EmailLayout>
+  )
+}
+
+export const staffIncidentSubject = (d: { number: number; subject: string; tlp: string }) => `[#${d.number}] [${d.tlp}] Laporan insiden: ${d.subject}`
+
+// ---------------------------------------------------------------------------------------------
+// SLA alerts (staff)
+
+export function StaffSlaAlert(
+  d: StaffTicketEmail & { kind: 'warning' | 'breach'; timer: 'firstResponse' | 'resolution'; due: string; left?: string },
+) {
+  const what = d.timer === 'firstResponse' ? 'respons pertama' : 'penyelesaian'
+  return (
+    <EmailLayout preview={`SLA ${what} #${d.number}`} footer={staffFooter}>
+      <Heading as="h2" style={h2}>
+        {d.kind === 'breach' ? `SLA ${what} terlewati` : `SLA ${what} hampir habis`}
+      </Heading>
+      <Text style={text}>
+        {d.kind === 'breach'
+          ? `Batas waktu ${what} untuk tiket “${d.subject}” terlewati pada ${d.due} WIB. Tangani segera atau perbarui statusnya.`
+          : `Sisa waktu ${what} untuk tiket “${d.subject}” tinggal ${d.left} (batas ${d.due} WIB).`}
+      </Text>
+      <StaffMeta {...d} />
+      <Button href={d.url} style={button}>
+        Buka di admin
+      </Button>
+    </EmailLayout>
+  )
+}
+
+export const staffSlaSubject = (d: { number: number; subject: string; kind: 'warning' | 'breach'; timer: 'firstResponse' | 'resolution' }) =>
+  `[#${d.number}] ${d.kind === 'breach' ? 'SLA terlewati' : 'SLA hampir habis'} (${d.timer === 'firstResponse' ? 'respons pertama' : 'penyelesaian'}): ${d.subject}`

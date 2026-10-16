@@ -2,14 +2,13 @@
 
 import type { Locale } from '@df18/content'
 import {
-  attachmentErrorMessage,
   customerPriorities,
-  MAX_ATTACHMENTS_PER_MESSAGE,
   MAX_MESSAGE_LENGTH,
   MAX_SUBJECT_LENGTH,
-  type AttachmentErrorCode,
-  type UploadedFile,
 } from '@df18/ticketing'
+import {
+  csatInputSchema,
+} from '@df18/ticketing/schemas'
 import { normalizeTrackingId } from '@df18/ticketing/tracking'
 import {
   addCustomerReply,
@@ -18,6 +17,7 @@ import {
   openTicket,
   reopenByCustomer,
   requestAccessLink,
+  submitCsat,
   TicketError,
 } from '@df18/ticketing/service'
 import { redirect } from 'next/navigation'
@@ -35,6 +35,8 @@ import {
   formLocale,
   invalid,
   optional,
+  ticketErrorState,
+  uploadedFiles,
   withinLimits,
 } from '@/lib/support/action-utils'
 import type { FormState } from '@/lib/support/form-state'
@@ -43,58 +45,6 @@ import type { FormState } from '@/lib/support/form-state'
  * Support ticket actions for guests and customers. Access to an existing ticket is re-checked on
  * every call (owner account or grant cookie); emails go out after the response.
  */
-
-const attachmentCodes: readonly string[] = [
-  'empty',
-  'too_large',
-  'too_many',
-  'total_too_large',
-  'type_not_allowed',
-  'unrecognized',
-  'infected',
-  'scan_unavailable',
-] satisfies AttachmentErrorCode[]
-
-async function ticketErrorState(error: unknown, locale: Locale): Promise<FormState> {
-  const t = await errorsT(locale)
-  if (!(error instanceof TicketError)) {
-    console.error('[support] ticket action failed', error)
-    return { status: 'error', message: t('generic') }
-  }
-  if (attachmentCodes.includes(error.code)) {
-    const text = attachmentErrorMessage(error.code as AttachmentErrorCode, locale, error.detail)
-    const message = error.file ? `${error.file}: ${text}` : text
-    return { status: 'error', message, fields: { files: message } }
-  }
-  const key =
-    {
-      invalid_category: 'invalidCategory',
-      closed: 'ticketClosed',
-      validation: 'validation',
-      not_found: 'notFound',
-      forbidden: 'notFound',
-    }[error.code as string] ?? 'generic'
-  return { status: 'error', message: t(key) }
-}
-
-/**
- * Files from `<input type="file" name="files" multiple>`. An input left empty still posts one
- * zero-byte file, so empty files are dropped rather than reported.
- */
-async function uploadedFiles(form: FormData): Promise<UploadedFile[]> {
-  const files = form
-    .getAll('files')
-    .filter((f): f is File => typeof f === 'object' && f !== null && 'arrayBuffer' in f)
-    .filter((f) => f.size > 0)
-  if (files.length > MAX_ATTACHMENTS_PER_MESSAGE) throw new TicketError('too_many')
-  return Promise.all(
-    files.map(async (f) => ({
-      name: f.name,
-      type: f.type,
-      bytes: Buffer.from(await f.arrayBuffer()),
-    })),
-  )
-}
 
 const ticketPage = (locale: Locale, trackingId: string, query: string) =>
   `${href(locale, routes.supportTicket(trackingId))}?${query}`
@@ -212,6 +162,55 @@ export async function replyAction(_prev: FormState, form: FormData): Promise<For
   }
   after(() => deliverEmails(emailIds))
   redirect(ticketPage(locale, access.ticket.trackingId, 'notice=replied#latest'))
+}
+
+/** Satisfaction rating (1–5 + optional comment), once per resolved/closed ticket. */
+export async function rateTicketAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const locale = formLocale(form)
+  const t = await errorsT(locale)
+  const access = await ticketAccess({ id: field(form, 'ticketId') })
+  if (!access) return { status: 'error', message: t('notFound') }
+  const rating = field(form, 'rating')
+  const parsed = csatInputSchema.safeParse({
+    rating: /^[1-5]$/.test(rating) ? Number(rating) : undefined,
+    comment: optional(form, 'comment'),
+  })
+  if (!parsed.success) {
+    const fields: Record<string, string> = {}
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0] ?? '')
+      if (key === 'rating') fields.rating ??= t('ratingRequired')
+      if (key === 'comment') fields.comment ??= t('tooLong')
+    }
+    return { status: 'error', message: t('validation'), fields }
+  }
+
+  const ip = await clientIp()
+  if (
+    !(await withinLimits([
+      [`csat:ticket:${access.ticket.id}`, 10, 3600],
+      [`csat:ip:${ip}`, 30, 3600],
+    ]))
+  )
+    return { status: 'error', message: t('rate') }
+
+  try {
+    await submitCsat(access.ticket.id, accessAuthor(access), parsed.data)
+  } catch (error) {
+    if (error instanceof TicketError && (error.code === 'validation' || error.code === 'forbidden'))
+      return {
+        status: 'error',
+        message: t(
+          error.code === 'forbidden'
+            ? 'ratingDisabled'
+            : error.detail === 'already_rated'
+              ? 'alreadyRated'
+              : 'notRateable',
+        ),
+      }
+    return ticketErrorState(error, locale)
+  }
+  redirect(ticketPage(locale, access.ticket.trackingId, 'notice=rated#csat'))
 }
 
 /** Close or reopen from the ticket page (plain form posts; the outcome is shown as a notice). */

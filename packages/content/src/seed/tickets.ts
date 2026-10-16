@@ -68,6 +68,7 @@ export const ticketCategories = [
     visibility: 'restricted',
     calendar: '24x7',
     defaultPriority: 'high',
+    notifyEmails: ['sirt@csirt.df18.co.id'],
   },
   {
     key: 'billing',

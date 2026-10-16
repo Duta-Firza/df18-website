@@ -140,6 +140,8 @@ export const blockSchemas = {
   pgpKey: heading,
   /** Contact form + contact details (details from site settings). */
   contactForm: heading.extend({ interestLabel: text.optional() }),
+  /** DF18-CSIRT incident report form (creates a restricted ticket; anchor #incident-form). */
+  incidentForm: heading,
 } as const
 
 export type BlockType = keyof typeof blockSchemas

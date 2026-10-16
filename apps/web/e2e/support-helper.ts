@@ -5,18 +5,21 @@
  *   outbox  { to, subject?, after? }        newest outbox email to `to` (subject regex, ISO date)
  *   ticket  { trackingId }                  ticket id + every file (incl. internal ones)
  *   staff   { trackingId, body, internal, file? }   staff reply / internal note as a fake admin
+ *   incident { trackingId }                 CSIRT report: category, priority, channel, replies, files, emails
+ *   resolve { trackingId }                  mark the ticket resolved as a fake admin
  *   cleanup { emails }                      delete everything the test created for these addresses
  */
 import { connectDb, disconnectDb } from '@df18/db'
 import {
   EmailOutboxModel,
   RateLimitModel,
+  TicketCategoryModel,
   TicketFileModel,
   TicketMessageModel,
   TicketModel,
 } from '@df18/db/models'
 import { getPrivateStorage } from '@df18/storage/private'
-import { addStaffMessage } from '@df18/ticketing/service'
+import { addStaffMessage, updateTicket } from '@df18/ticketing/service'
 
 type Args = Record<string, unknown>
 
@@ -68,6 +71,38 @@ const commands: Record<string, (args: Args) => Promise<unknown>> = {
       status: result.status,
       fileIds: ((message?.attachmentIds as unknown[]) ?? []).map(String),
     }
+  },
+
+  async incident({ trackingId }) {
+    const ticket = await ticketByTracking(String(trackingId))
+    const [category, replies, files, emails] = await Promise.all([
+      TicketCategoryModel.findById(ticket.categoryId).lean(),
+      TicketMessageModel.find({ ticketId: ticket._id, kind: 'reply' })
+        .sort({ createdAt: 1, _id: 1 })
+        .lean(),
+      TicketFileModel.find({ ticketId: ticket._id }).lean(),
+      EmailOutboxModel.find({ 'ref.id': String(ticket._id) })
+        .sort({ createdAt: 1, _id: 1 })
+        .lean(),
+    ])
+    return {
+      id: String(ticket._id),
+      category: category?.key,
+      priority: ticket.priority,
+      channel: ticket.channel,
+      status: ticket.status,
+      subject: ticket.subject,
+      incident: ticket.incident,
+      csat: ticket.csat ? { rating: ticket.csat.rating, comment: ticket.csat.comment } : null,
+      replies: replies.map((m) => ({ body: m.body, attachments: (m.attachmentIds ?? []).length })),
+      files: files.map((f) => ({ filename: f.filename, mime: f.mime, internal: f.internal })),
+      emails: emails.map((m) => ({ to: m.to, subject: m.subject })),
+    }
+  },
+
+  async resolve({ trackingId }) {
+    const ticket = await ticketByTracking(String(trackingId))
+    return updateTicket(String(ticket._id), staff, { all: true }, { status: 'resolved' })
   },
 
   async cleanup({ emails }) {

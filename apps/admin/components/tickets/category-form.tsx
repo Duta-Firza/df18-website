@@ -10,6 +10,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
 import { deleteCategoryAction, saveCategoryAction } from '@/lib/actions/tickets'
+import { EmailList } from './email-list'
 import { priorityOptions } from './labels'
 
 export type AgentOption = { id: string; name: string; email: string; role: string; roleLabel: string; seesAll: boolean; banned: boolean }
@@ -24,6 +25,8 @@ type Value = {
   calendar: TicketCategory['calendar']
   defaultPriority: TicketPriority
   agentIds: string[]
+  autoAssign: boolean
+  notifyEmails: string[]
   active: boolean
   order: string
 }
@@ -38,6 +41,8 @@ const toValue = (c: TicketCategory | null): Value => ({
   calendar: c?.calendar ?? 'business',
   defaultPriority: c?.defaultPriority ?? 'medium',
   agentIds: c?.agentIds ?? [],
+  autoAssign: c?.autoAssign ?? false,
+  notifyEmails: c?.notifyEmails ?? [],
   active: c?.active ?? true,
   order: String(c?.order ?? 0),
 })
@@ -53,6 +58,8 @@ const toInput = (v: Value) => ({
   calendar: v.calendar,
   defaultPriority: v.defaultPriority,
   agentIds: v.agentIds,
+  autoAssign: v.autoAssign,
+  notifyEmails: v.notifyEmails,
   active: v.active,
   order: v.order.trim() === '' ? 0 : Number(v.order),
 })
@@ -71,7 +78,10 @@ export function CategoryForm({ category, agents }: { category: TicketCategory | 
 
   const save = () =>
     start(async () => {
-      const res = await saveCategoryAction(category?.id ?? null, toInput({ ...value, agentIds: value.agentIds.filter((id) => known.has(id)) }))
+      // Drop empty email rows first so error indexes match the rows on screen.
+      const notifyEmails = value.notifyEmails.map((e) => e.trim()).filter(Boolean)
+      if (notifyEmails.length !== value.notifyEmails.length) set('notifyEmails', notifyEmails)
+      const res = await saveCategoryAction(category?.id ?? null, toInput({ ...value, notifyEmails, agentIds: value.agentIds.filter((id) => known.has(id)) }))
       if (!res.ok) {
         setErrors(res.fieldErrors ?? {})
         return toast(res.error, 'error')
@@ -184,6 +194,38 @@ export function CategoryForm({ category, agents }: { category: TicketCategory | 
           )}
           {missing.length ? <p className="text-xs text-power">{missing.length} agen tersimpan tidak lagi terdaftar dan akan dihapus saat disimpan.</p> : null}
           {errors.agentIds ? <p className="text-xs text-danger">{errors.agentIds}</p> : null}
+          <div className="mt-1 flex flex-col gap-1 border-t border-line pt-4">
+            <Checkbox
+              label="Penugasan otomatis bergiliran (round-robin) ke agent kategori ini"
+              checked={value.autoAssign}
+              onChange={(e) => set('autoAssign', e.target.checked)}
+            />
+            <p className="pl-6 text-xs text-subtle">
+              Tiket baru dari pelanggan langsung ditugaskan bergiliran ke agen yang dicentang di atas (akun nonaktif dilewati). Tiket yang dibuat staf tidak ikut digilir.
+            </p>
+            {value.autoAssign && !value.agentIds.filter((id) => known.has(id)).length ? (
+              <p className="pl-6 text-xs text-power">Belum ada agen yang dicentang: tiket baru tetap belum ditugaskan sampai agen ditambahkan.</p>
+            ) : null}
+            {errors.autoAssign ? <p className="pl-6 text-xs text-danger">{errors.autoAssign}</p> : null}
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Email tambahan untuk tiket baru"
+          description="Selain agen kategori, alamat ini menerima email setiap ada tiket baru di kategori ini (mis. sirt@csirt.df18.co.id untuk laporan DF18-CSIRT). Maksimal 10 alamat."
+        />
+        <div className="p-5">
+          <EmailList
+            name="notifyEmails"
+            label="Email tambahan"
+            value={value.notifyEmails}
+            onChange={(v) => set('notifyEmails', v)}
+            errors={errors}
+            max={10}
+            placeholder="sirt@csirt.df18.co.id"
+          />
         </div>
       </Card>
 

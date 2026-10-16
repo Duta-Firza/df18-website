@@ -7,6 +7,8 @@ export type QueueFilterValues = {
   assignee: string
   awaiting: boolean
   q: string
+  /** SLA quick filter: breached | at_risk. */
+  sla: string
   sort: string
 }
 
@@ -19,6 +21,7 @@ export function queueQuery(v: Partial<QueueFilterValues>) {
   if (v.assignee) sp.set('assignee', v.assignee)
   if (v.awaiting) sp.set('awaiting', '1')
   if (v.q?.trim()) sp.set('q', v.q.trim())
+  if (v.sla) sp.set('sla', v.sla)
   if (v.sort && v.sort !== 'activity') sp.set('sort', v.sort)
   return sp.toString()
 }
@@ -33,6 +36,7 @@ export const normalizeQuery = (query: string) => {
     assignee: sp.get('assignee') ?? '',
     awaiting: sp.get('awaiting') === '1',
     q: sp.get('q') ?? '',
+    sla: sp.get('sla') ?? '',
     sort: sp.get('sort') ?? '',
   })
 }

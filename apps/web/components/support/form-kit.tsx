@@ -31,8 +31,14 @@ import { fieldClass, labelClass, Notice } from './ui'
  * user typed when the server answers with an error (React would otherwise reset the form). Without
  * JavaScript the same forms post natively to the same actions.
  */
-export function useFormAction(action: (prev: FormState, form: FormData) => Promise<FormState>) {
-  const [state, formAction, pending] = useActionState(action, idleState)
+export function useFormAction<S extends FormState = FormState>(
+  action: (prev: S, form: FormData) => Promise<S>,
+) {
+  // S is a plain object type (never a promise), so Awaited<S> is S.
+  const [state, formAction, pending] = useActionState<S, FormData>(
+    action as (prev: Awaited<S>, form: FormData) => Promise<S>,
+    idleState as Awaited<S>,
+  )
   const [, startTransition] = useTransition()
   const onSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -170,10 +176,13 @@ export function AttachmentsField({
   label,
   locale,
   error,
+  hint,
 }: {
   label: ReactNode
   locale: 'id' | 'en'
   error?: string
+  /** Shown above the accepted types. */
+  hint?: ReactNode
 }) {
   const id = useId()
   const [warning, setWarning] = useState<string | null>(null)
@@ -206,6 +215,7 @@ export function AttachmentsField({
         )}
       />
       <span id={`${id}-hint`} className="text-xs font-normal text-subtle">
+        {hint ? <span className="block">{hint}</span> : null}
         {acceptedTypesText(locale)}
       </span>
       <FieldError id={`${id}-error`} message={message ?? undefined} />

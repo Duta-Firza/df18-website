@@ -16,10 +16,13 @@ import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { cache, type ReactNode } from 'react'
 import { CopyButton } from '@/components/blocks/copy-button'
+import { CsatThanks } from '@/components/support/csat'
+import { CsatForm } from '@/components/support/csat-form'
+import { IncidentPanel } from '@/components/support/incident-details'
 import { ReplyForm } from '@/components/support/reply-form'
 import { SupportHeader } from '@/components/support/support-header'
 import { TicketThread } from '@/components/support/ticket-thread'
-import { Notice, Panel, StatusBadge } from '@/components/support/ui'
+import { Notice, Panel, StatusBadge, TlpChip } from '@/components/support/ui'
 import { closeTicketAction, reopenTicketAction } from '@/lib/actions/support-tickets'
 import { routes } from '@/lib/links'
 import { getLinker } from '@/lib/server-context'
@@ -58,9 +61,10 @@ export default async function TicketPage(props: Props) {
   const ticket = await getCustomerTicket(access.ticket.id)
   if (!ticket) notFound()
 
-  const [t, common, crumbs] = await Promise.all([
+  const [t, common, csatT, crumbs] = await Promise.all([
     getTranslations({ locale, namespace: 'support.ticket' }),
     getTranslations({ locale, namespace: 'support.common' }),
+    getTranslations({ locale, namespace: 'support.csat' }),
     supportCrumbs({ label: ticket.trackingId }),
   ])
 
@@ -136,6 +140,7 @@ export default async function TicketPage(props: Props) {
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
           <StatusBadge status={ticket.status} locale={locale} />
+          {ticket.incident ? <TlpChip tlp={ticket.incident.tlp} /> : null}
           <span>{tr(ticket.category.name, locale)}</span>
           <span aria-hidden className="hidden text-subtle sm:inline">
             ·
@@ -150,12 +155,42 @@ export default async function TicketPage(props: Props) {
       <Container className="grid gap-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-8">
           {notice}
+          {ticket.incident ? (
+            <IncidentPanel
+              incident={ticket.incident}
+              organization={ticket.requester.company}
+              locale={locale}
+            />
+          ) : null}
           <section aria-labelledby="conversation-title" className="flex flex-col gap-5">
             <h2 id="conversation-title" className="text-xl font-semibold text-fg">
               {t('conversation')}
             </h2>
             <TicketThread messages={ticket.messages} locale={locale} />
           </section>
+
+          {ticket.csat || ticket.canRate ? (
+            // Target of the "Rate this ticket" link in the resolved email (…#csat).
+            <section
+              id="csat"
+              aria-labelledby="csat-title"
+              className="flex scroll-mt-24 flex-col gap-5 rounded-3xl border border-power/30 bg-power/[0.05] p-5 sm:p-8"
+            >
+              {ticket.csat ? (
+                <CsatThanks csat={ticket.csat} locale={locale} />
+              ) : (
+                <>
+                  <div className="flex flex-col gap-1">
+                    <h2 id="csat-title" className="text-xl font-semibold text-fg">
+                      {csatT('title')}
+                    </h2>
+                    <p className="text-sm text-muted">{csatT('lead')}</p>
+                  </div>
+                  <CsatForm locale={locale} ticketId={ticket.id} />
+                </>
+              )}
+            </section>
+          ) : null}
 
           <section
             aria-labelledby="reply-title"

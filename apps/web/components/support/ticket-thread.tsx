@@ -118,6 +118,8 @@ export async function TicketThread({
       case 'created':
         return t('event_created')
       default:
+        // Event types this page doesn't know (new ones, or staff-only ones like sla_* / csat
+        // should they ever be public) are left out rather than shown half-translated.
         return null
     }
   }

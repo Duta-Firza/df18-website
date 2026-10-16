@@ -4,6 +4,7 @@ import { Logo } from '@df18/ui/components/logo'
 import { cn } from '@df18/ui/lib/cn'
 import {
   BadgeCheck,
+  ChartColumn,
   FileText,
   FolderTree,
   Handshake,
@@ -19,6 +20,7 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  Timer,
   Users,
   X,
   type LucideIcon,
@@ -43,6 +45,8 @@ const icons: Record<string, LucideIcon> = {
   'life-buoy': LifeBuoy,
   'folder-tree': FolderTree,
   'message-square-text': MessageSquareText,
+  'chart-column': ChartColumn,
+  timer: Timer,
   users: Users,
   'scroll-text': ScrollText,
 }

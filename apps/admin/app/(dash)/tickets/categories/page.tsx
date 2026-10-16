@@ -35,6 +35,7 @@ export default async function TicketCategoriesPage() {
                 <th className="hidden md:table-cell">Kalender</th>
                 <th className="hidden md:table-cell">Prioritas bawaan</th>
                 <th>Agen</th>
+                <th className="hidden lg:table-cell">Email tambahan</th>
                 <th>Status</th>
                 <th className="w-10">
                   <span className="sr-only">Aksi</span>
@@ -62,8 +63,35 @@ export default async function TicketCategoriesPage() {
                     <td className="hidden md:table-cell">
                       <Pill tone={priorityTone[c.defaultPriority]}>{priorityLabel(c.defaultPriority)}</Pill>
                     </td>
-                    <td className="whitespace-nowrap text-muted">
-                      <span title={agents.join(', ') || 'Belum ada agen'}>{agents.length ? `${agents.length} agen` : '—'}</span>
+                    <td className="text-muted">
+                      <span className="flex flex-col items-start gap-1">
+                        <span className="whitespace-nowrap" title={agents.join(', ') || 'Belum ada agen'}>
+                          {agents.length ? `${agents.length} agen` : '—'}
+                        </span>
+                        {c.autoAssign ? (
+                          <span title="Penugasan otomatis bergiliran (round-robin) ke agen kategori ini">
+                            <Pill tone="primary">Round-robin</Pill>
+                          </span>
+                        ) : null}
+                        {c.notifyEmails.length ? (
+                          <span className="text-xs text-subtle lg:hidden" title={c.notifyEmails.join(', ')}>
+                            +{c.notifyEmails.length} email notifikasi
+                          </span>
+                        ) : null}
+                      </span>
+                    </td>
+                    <td className="hidden max-w-56 text-xs text-muted lg:table-cell">
+                      {c.notifyEmails.length ? (
+                        <ul className="flex flex-col gap-0.5">
+                          {c.notifyEmails.map((e) => (
+                            <li key={e} className="truncate font-mono" title={e}>
+                              {e}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="text-subtle">—</span>
+                      )}
                     </td>
                     <td>
                       <Pill tone={c.active ? 'success' : 'neutral'}>{c.active ? 'Aktif' : 'Nonaktif'}</Pill>

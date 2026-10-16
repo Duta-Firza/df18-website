@@ -24,6 +24,10 @@ export const TicketCategoryModel = defineModel(
       calendar: { type: String, enum: ['business', '24x7'], default: 'business' },
       defaultPriority: { type: String, enum: PRIORITIES, default: 'medium' },
       agentIds: { type: [String], default: [] },
+      /** Round-robin new tickets over agentIds. */
+      autoAssign: { type: Boolean, default: false },
+      /** Extra recipients of new-ticket notifications (e.g. sirt@ for CSIRT reports). */
+      notifyEmails: { type: [String], default: [] },
       active: { type: Boolean, default: true },
       order: { type: Number, default: 0 },
     },
@@ -31,6 +35,19 @@ export const TicketCategoryModel = defineModel(
   ).index({ active: 1, order: 1 }),
   'ticket_categories',
 )
+
+/** One SLA clock (see @df18/ticketing/sla). */
+const slaTimer = {
+  targetMinutes: Number,
+  elapsedMs: { type: Number, default: 0 },
+  runningSince: Date,
+  dueAt: Date,
+  warnAt: Date,
+  metAt: Date,
+  warnedAt: Date,
+  breachedAt: Date,
+  _id: false,
+} as const
 
 const person = {
   id: String,
@@ -77,6 +94,13 @@ export const TicketModel = defineModel(
       closedAt: Date,
       /** CSIRT incident details (Phase 5). */
       incident: { type: Schema.Types.Mixed, default: undefined },
+      /** SLA clocks: `mode` business/24x7, first response and resolution timers. */
+      sla: {
+        type: { mode: String, firstResponse: slaTimer, resolution: slaTimer, _id: false },
+        default: undefined,
+      },
+      /** Customer satisfaction after resolution. */
+      csat: { type: { rating: Number, comment: String, at: Date, _id: false }, default: undefined },
     },
     { timestamps: true },
   )
@@ -84,7 +108,12 @@ export const TicketModel = defineModel(
     .index({ categoryId: 1, status: 1, lastActivityAt: -1 })
     .index({ 'assignee.id': 1, status: 1, lastActivityAt: -1 })
     .index({ 'requester.email': 1, createdAt: -1 })
-    .index({ status: 1, resolvedAt: 1 }),
+    .index({ status: 1, resolvedAt: 1 })
+    .index({ 'sla.firstResponse.warnAt': 1 }, { sparse: true })
+    .index({ 'sla.firstResponse.dueAt': 1 }, { sparse: true })
+    .index({ 'sla.resolution.warnAt': 1 }, { sparse: true })
+    .index({ 'sla.resolution.dueAt': 1 }, { sparse: true })
+    .index({ createdAt: -1 }),
   'tickets',
 )
 
@@ -175,4 +204,18 @@ export const CounterModel = defineModel(
   'Counter',
   new Schema({ _id: { type: String }, seq: { type: Number, default: 0 } }, { versionKey: false }),
   'counters',
+)
+
+/** Support operations settings: business hours, holidays, SLA targets, escalation (single doc). */
+export const SupportSettingsModel = defineModel(
+  'SupportSettings',
+  new Schema(
+    {
+      key: { type: String, required: true, unique: true },
+      value: { type: Schema.Types.Mixed, required: true },
+      updatedBy: { id: String, email: String, _id: false },
+    },
+    { timestamps: true },
+  ),
+  'support_settings',
 )

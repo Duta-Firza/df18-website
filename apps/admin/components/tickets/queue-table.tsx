@@ -2,7 +2,7 @@
 
 import { Button } from '@df18/ui/components/button'
 import { cn } from '@df18/ui/lib/cn'
-import { priorityLabel, statusLabel, type TicketPriority, type TicketStatus } from '@df18/ticketing'
+import { priorityLabel, statusLabel, type TicketPriority, type TicketStatus } from '@df18/ticketing/model'
 import { Loader2, UserCheck, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -12,6 +12,8 @@ import { Select } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
 import { bulkUpdateTicketsAction } from '@/lib/actions/tickets'
 import { priorityOptions, priorityTone, statusOptions, statusTone } from './labels'
+import { SlaChip, type SlaBadge } from './sla'
+import { IncidentBadge, type IncidentBadgeData } from './tlp'
 
 export type QueueRow = {
   id: string
@@ -24,6 +26,9 @@ export type QueueRow = {
   assignee: string | null
   awaitingStaff: boolean
   activity: { relative: string; exact: string; iso: string }
+  /** Nearest open SLA clock (null for tickets without SLA data). */
+  sla: SlaBadge | null
+  incident?: IncidentBadgeData
 }
 
 type Patch = { status?: string; priority?: string; assigneeId?: string | null }
@@ -131,9 +136,10 @@ export function QueueTable({
               ) : null}
               <th>Tiket</th>
               <th className="hidden xl:table-cell">Kategori</th>
-              <th className="hidden xl:table-cell">Status</th>
+              <th className="hidden xl:table-cell">Status · SLA</th>
               <th className="hidden xl:table-cell">Prioritas</th>
               <th className="hidden min-[1400px]:table-cell">Petugas</th>
+              <th className="hidden md:table-cell xl:hidden">SLA</th>
               <th className="hidden text-right sm:table-cell">Aktivitas</th>
             </tr>
           </thead>
@@ -160,15 +166,21 @@ export function QueueTable({
                         </span>
                       ) : null}
                       <span className="font-mono text-xs text-subtle">#{t.number}</span>
-                      <span className={cn('line-clamp-2 break-words text-fg group-hover:text-primary', t.awaitingStaff && 'font-medium')}>{t.subject}</span>
+                      <span className={cn('line-clamp-2 wrap-anywhere text-fg group-hover:text-primary', t.awaitingStaff && 'font-medium')}>{t.subject}</span>
                     </span>
-                    <span className="mt-0.5 block text-xs break-words text-subtle">
+                    <span className="mt-0.5 block text-xs wrap-anywhere text-subtle">
                       {t.requester.name}
                       {t.requester.company ? ` · ${t.requester.company}` : ''} · {t.requester.email}
                     </span>
                   </Link>
+                  {t.incident ? (
+                    <span className="mt-1.5 block">
+                      <IncidentBadge incident={t.incident} />
+                    </span>
+                  ) : null}
                   {/* Narrower screens: the hidden columns move under the subject. */}
                   <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle min-[1400px]:hidden">
+                    {t.sla ? <SlaChip badge={t.sla} className="md:hidden" /> : null}
                     <span className="contents xl:hidden">
                       <Pill tone={statusTone[t.status]}>{statusLabel(t.status)}</Pill>
                       <Pill tone={priorityTone[t.priority]}>{priorityLabel(t.priority)}</Pill>
@@ -182,12 +194,16 @@ export function QueueTable({
                 </td>
                 <td className="hidden min-w-28 text-muted xl:table-cell">{t.category}</td>
                 <td className="hidden xl:table-cell">
-                  <Pill tone={statusTone[t.status]}>{statusLabel(t.status)}</Pill>
+                  <span className="flex flex-col items-start gap-1.5">
+                    <Pill tone={statusTone[t.status]}>{statusLabel(t.status)}</Pill>
+                    {t.sla ? <SlaChip badge={t.sla} /> : null}
+                  </span>
                 </td>
                 <td className="hidden xl:table-cell">
                   <Pill tone={priorityTone[t.priority]}>{priorityLabel(t.priority)}</Pill>
                 </td>
                 <td className="hidden min-w-24 text-muted min-[1400px]:table-cell">{t.assignee ?? <span className="text-subtle">—</span>}</td>
+                <td className="hidden md:table-cell xl:hidden">{t.sla ? <SlaChip badge={t.sla} /> : <span className="text-subtle">—</span>}</td>
                 <td className="hidden text-right whitespace-nowrap text-muted sm:table-cell">
                   <time dateTime={t.activity.iso} title={t.activity.exact}>
                     {t.activity.relative}

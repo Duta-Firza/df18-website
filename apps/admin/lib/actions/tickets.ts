@@ -7,16 +7,20 @@ import { TicketModel } from '@df18/db/models'
 import {
   attachmentErrorMessage,
   MAX_SUBJECT_LENGTH,
-  messageBodySchema,
   staffReplyStatuses,
   ticketPriorities,
   ticketStatuses,
-  ticketTextSchema,
   type AttachmentErrorCode,
   type TicketStatus,
   type UploadedFile,
 } from '@df18/ticketing'
+import {
+  messageBodySchema,
+  supportSettingsSchema,
+  ticketTextSchema,
+} from '@df18/ticketing/schemas'
 import { getStaffTicket, inScope, isId, listStaffMembers, staffScope } from '@df18/ticketing/queries'
+import { getSupportSettings, saveSupportSettings } from '@df18/ticketing/settings'
 import {
   addStaffMessage,
   bulkUpdateTickets,
@@ -37,7 +41,7 @@ import {
 import { after } from 'next/server'
 import { z } from 'zod'
 import type { Staff } from '@/lib/auth'
-import { ActionError, runAction } from './helpers'
+import { ActionError, fieldErrors, runAction } from './helpers'
 
 /**
  * Staff side of ticketing. Every action re-derives the caller's scope (categories they handle),
@@ -325,7 +329,7 @@ export async function deleteCannedAction(id: string) {
 // ---------------------------------------------------------------------------------------------
 // Saved queue views
 
-const viewKeys = ['status', 'priority', 'category', 'assignee', 'awaiting', 'q', 'sort']
+const viewKeys = ['status', 'priority', 'category', 'assignee', 'awaiting', 'q', 'sla', 'sort']
 
 /** Keep only queue filter parameters (no paging) in a stable order. */
 function cleanQuery(query: string) {
@@ -357,5 +361,62 @@ export async function deleteTicketViewAction(id: string) {
     await deleteTicketView(actorOf(staff), id).catch(ticketFailure)
     await recordAudit(actor, 'ticket_view.delete', { type: 'ticket_view', id })
     return { data: undefined, message: 'Tampilan dihapus.' }
+  })
+}
+
+// ---------------------------------------------------------------------------------------------
+// Support settings: business hours, holidays, SLA targets (ticket:manage)
+
+const settingsMessages: [RegExp, string][] = [
+  [/^businessHours\.days/, 'Pilih minimal satu hari kerja.'],
+  [/^businessHours\.(start|end)$/, 'Isi jam dengan format JJ:MM.'],
+  [/^holidays\.\d+\.date$/, 'Tanggal tidak valid.'],
+  [/^holidays\.\d+\.name$/, 'Nama hari libur wajib diisi (maks. 120 karakter).'],
+  [/^targets\.\w+\.(firstResponse|resolution)$/, 'Isi target minimal 1 menit dan maksimal 365 hari.'],
+  [/^warnPercent$/, 'Ambang peringatan harus 50–95 %.'],
+  [/^(escalationEmails)\.\d+$/, 'Email tidak valid.'],
+  [/^escalationEmails$/, 'Maksimal 20 alamat.'],
+]
+
+/** Cross-field checks the schema only runs once every field is valid; done here to report them together. */
+function settingsRuleErrors(input: unknown) {
+  const out: Record<string, string> = {}
+  const v = (input ?? {}) as { businessHours?: { start?: unknown; end?: unknown }; targets?: Record<string, { firstResponse?: unknown; resolution?: unknown }> }
+  const { start, end } = v.businessHours ?? {}
+  if (typeof start === 'string' && typeof end === 'string' && /^\d{2}:\d{2}$/.test(start) && /^\d{2}:\d{2}$/.test(end) && end <= start)
+    out['businessHours.end'] = 'Jam selesai harus setelah jam mulai.'
+  for (const p of ticketPriorities) {
+    const t = v.targets?.[p]
+    if (typeof t?.firstResponse === 'number' && typeof t.resolution === 'number' && t.resolution < t.firstResponse)
+      out[`targets.${p}.resolution`] = 'Target penyelesaian tidak boleh lebih cepat dari respons pertama.'
+  }
+  return out
+}
+
+export async function saveSupportSettingsAction(input: unknown) {
+  return runAction({ ticket: ['manage'] }, async ({ staff, actor }) => {
+    const parsed = supportSettingsSchema.safeParse(input)
+    const rules = settingsRuleErrors(input)
+    if (!parsed.success || Object.keys(rules).length) {
+      const errors: Record<string, string> = {}
+      for (const [path, message] of Object.entries(parsed.success ? {} : fieldErrors(parsed.error)))
+        errors[path] = settingsMessages.find(([re]) => re.test(path))?.[1] ?? message
+      for (const [path, message] of Object.entries(rules)) errors[path] = message
+      throw new ActionError('Periksa kembali isian yang ditandai.', errors)
+    }
+    const before = await getSupportSettings()
+    const saved = await saveSupportSettings(parsed.data, { id: staff.id, email: staff.email })
+    const changed = (Object.keys(saved) as (keyof typeof saved)[]).filter((k) => JSON.stringify(saved[k]) !== JSON.stringify(before[k]))
+    await recordAudit(actor, 'support_settings.save', { type: 'support_settings', id: 'global', label: 'Pengaturan SLA' }, {
+      changed,
+      businessHours: saved.businessHours,
+      holidays: saved.holidays.length,
+      targets: saved.targets,
+      criticalAlwaysOn: saved.criticalAlwaysOn,
+      warnPercent: saved.warnPercent,
+      escalationEmails: saved.escalationEmails,
+      csatEnabled: saved.csatEnabled,
+    })
+    return { data: undefined, message: 'Pengaturan SLA disimpan.' }
   })
 }

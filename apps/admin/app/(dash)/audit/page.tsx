@@ -26,6 +26,7 @@ const types = [
   ['ticket_category', 'Kategori tiket'],
   ['canned', 'Template balasan'],
   ['ticket_view', 'Tampilan tiket'],
+  ['support_settings', 'Pengaturan SLA'],
   ['user', 'Pengguna'],
 ] as const
 

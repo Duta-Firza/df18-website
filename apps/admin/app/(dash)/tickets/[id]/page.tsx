@@ -1,6 +1,7 @@
 import { can, roleLabels, type StaffRole } from '@df18/auth/permissions'
 import { priorityLabel, statusLabel } from '@df18/ticketing'
 import { assignableStaff, getStaffTicket, inScope, listCannedResponses, listCategories, requesterTickets, staffScope } from '@df18/ticketing/queries'
+import { calendarOf, getSupportSettings } from '@df18/ticketing/settings'
 import { ArrowLeft, Building2, Mail, Phone } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -8,9 +9,11 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { TicketComposer } from '@/components/tickets/composer'
 import { CopyButton } from '@/components/tickets/copy-button'
+import { IncidentPanel, TlpRedBanner } from '@/components/tickets/incident-panel'
 import { channelLabel, localeLabel, priorityTone, statusTone } from '@/components/tickets/labels'
 import { TicketProperties } from '@/components/tickets/properties'
 import { RevokeLinksButton } from '@/components/tickets/revoke-links'
+import { CsatCard, SlaPanel } from '@/components/tickets/sla-panel'
 import { SubjectEditor } from '@/components/tickets/subject-editor'
 import { TicketThread } from '@/components/tickets/thread'
 import { Card, CardHeader, Pill } from '@/components/ui/card'
@@ -35,11 +38,12 @@ export default async function TicketPage(props: PageProps<'/tickets/[id]'>) {
 
   const canWrite = can(staff.role, { ticket: ['write'] })
   const canAssign = can(staff.role, { ticket: ['assign'] })
-  const [categories, staffForCategory, canned, others] = await Promise.all([
+  const [categories, staffForCategory, canned, others, settings] = await Promise.all([
     listCategories(),
     assignableStaff(ticket.categoryId),
     canWrite ? listCannedResponses({ activeOnly: true, categoryId: ticket.categoryId }) : [],
     requesterTickets(scope, ticket.requester.email, ticket.id),
+    getSupportSettings(),
   ])
 
   const categoryOptions = categories
@@ -95,10 +99,12 @@ export default async function TicketPage(props: PageProps<'/tickets/[id]'>) {
             {ticket.categoryName.id} · Kanal {channelLabel[ticket.channel]} · {localeLabel[ticket.locale]}
           </span>
         </div>
+        {ticket.incidentDetails?.tlp === 'red' ? <TlpRedBanner /> : null}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
+          {ticket.incidentDetails ? <IncidentPanel details={ticket.incidentDetails} /> : null}
           <TicketThread messages={ticket.messages} requesterEmail={ticket.requester.email} />
           {canWrite ? <TicketComposer ticketId={ticket.id} locale={ticket.locale} canned={canned} /> : null}
         </div>
@@ -113,6 +119,9 @@ export default async function TicketPage(props: PageProps<'/tickets/[id]'>) {
             meId={staff.id}
             canWrite={canWrite}
           />
+
+          <SlaPanel sla={ticket.sla} calendar={calendarOf(settings)} status={ticket.status} warnPercent={settings.warnPercent} />
+          {ticket.csat ? <CsatCard csat={ticket.csat} /> : null}
 
           <Card className="p-5">
             <p className="font-mono text-[11px] tracking-wider text-subtle uppercase">Pemohon</p>

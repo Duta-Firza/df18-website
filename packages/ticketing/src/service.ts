@@ -41,10 +41,35 @@ import {
   type TicketPriority,
   type TicketStatus,
 } from './model'
-import { assignableStaff, findTicketForAccess, getCategory, inScope, isId, listStaffMembers } from './queries'
+import {
+  impactLabels,
+  incidentSubject,
+  incidentTypeText,
+  reportTypeLabels,
+  tlpCode,
+  toIncidentDetails,
+  type IncidentDetails,
+} from './incident'
+import { incidentReportSchema } from './incident-schema'
+import { assignableStaff, findTicketForAccess, getCategory, getCategoryByKey, inScope, isId, listStaffMembers } from './queries'
+import { calendarOf, getSupportSettings } from './settings'
+import {
+  formatDuration,
+  slaAfterFirstResponse,
+  slaAfterStatus,
+  slaMode,
+  slaRetarget,
+  startTicketSla,
+  type BusinessCalendar,
+  type SlaMode,
+  type SlaTargets,
+  type SlaTimer,
+  type TicketSla,
+} from './sla'
 import {
   cannedInputSchema,
   categoryInputSchema,
+  csatInputSchema,
   viewInputSchema,
   type CannedInput,
   type CategoryInput,
@@ -103,6 +128,9 @@ export function customerAccessUrl(t: { id: string; trackingId: string; accessVer
 }
 
 export const adminTicketUrl = (id: string) => `${adminUrl()}/tickets/${id}`
+
+/** Access link that lands on the satisfaction form of the ticket page. */
+const rateUrl = (t: { id: string; trackingId: string; accessVersion: number; locale: Locale }) => `${customerAccessUrl(t)}#csat`
 
 /** Send queued emails now (call after the response, e.g. in `after()`); failures stay queued. */
 export async function deliverEmails(ids: string[]) {
@@ -215,11 +243,11 @@ const localized = (name: { id: string; en?: string }, locale: Locale) => (locale
 
 /** Who hears about new tickets / customer replies in a category. */
 async function staffRecipients(category: TicketCategory | null): Promise<string[]> {
-  if (category?.agentIds.length) {
-    const members = await listStaffMembers()
-    const emails = members.filter((m) => !m.banned && category.agentIds.includes(m.id)).map((m) => m.email)
-    if (emails.length) return emails
-  }
+  const agents = category?.agentIds.length
+    ? (await listStaffMembers()).filter((m) => !m.banned && category.agentIds.includes(m.id)).map((m) => m.email)
+    : []
+  const emails = [...new Set([...agents, ...(category?.notifyEmails ?? [])])]
+  if (emails.length) return emails
   const settings = await getSettings().catch(() => null)
   const fromSettings = settings?.notifications?.ticketRecipients?.length
     ? settings.notifications.ticketRecipients
@@ -236,6 +264,95 @@ async function loadTicket(ticketId: string): Promise<Doc> {
   const t = await TicketModel.findById(ticketId).lean<Doc>()
   if (!t) throw new TicketError('not_found')
   return t
+}
+
+// ---------------------------------------------------------------------------------------------
+// SLA
+
+type SlaEnv = {
+  targets: SlaTargets
+  criticalAlwaysOn: boolean
+  ctx: { calendar: BusinessCalendar; warnPercent: number }
+  csatEnabled: boolean
+  escalationEmails: string[]
+}
+
+async function slaEnv(): Promise<SlaEnv> {
+  const s = await getSupportSettings()
+  return {
+    targets: s.targets,
+    criticalAlwaysOn: s.criticalAlwaysOn,
+    ctx: { calendar: calendarOf(s), warnPercent: s.warnPercent },
+    csatEnabled: s.csatEnabled,
+    escalationEmails: s.escalationEmails,
+  }
+}
+
+const asDate = (v: unknown) => (v ? new Date(v as string) : null)
+
+function readTimer(raw: Record<string, unknown>): SlaTimer {
+  return {
+    targetMinutes: Number(raw.targetMinutes ?? 0),
+    elapsedMs: Number(raw.elapsedMs ?? 0),
+    runningSince: asDate(raw.runningSince),
+    dueAt: asDate(raw.dueAt),
+    warnAt: asDate(raw.warnAt),
+    metAt: asDate(raw.metAt),
+    warnedAt: asDate(raw.warnedAt),
+    breachedAt: asDate(raw.breachedAt),
+  }
+}
+
+/** Stored SLA (null for tickets created before SLA tracking). */
+function readSla(raw: unknown): TicketSla | null {
+  const r = raw as { mode?: SlaMode; firstResponse?: Record<string, unknown>; resolution?: Record<string, unknown> } | undefined
+  if (!r?.mode || !r.firstResponse || !r.resolution) return null
+  return { mode: r.mode, firstResponse: readTimer(r.firstResponse), resolution: readTimer(r.resolution) }
+}
+
+/** Next SLA state for a change; `{}` when the ticket has no SLA data. */
+function slaSet(
+  raw: unknown,
+  env: SlaEnv,
+  now: Date,
+  ops: {
+    retarget?: { priority: TicketPriority; calendar: SlaMode }
+    firstResponse?: boolean
+    status?: { from: TicketStatus; to: TicketStatus }
+  },
+): { sla?: TicketSla } {
+  let sla = readSla(raw)
+  if (!sla) return {}
+  if (ops.retarget)
+    sla = slaRetarget(sla, ops.retarget.priority, slaMode(ops.retarget.priority, ops.retarget.calendar, env.criticalAlwaysOn), env.targets, now, env.ctx)
+  if (ops.firstResponse) sla = slaAfterFirstResponse(sla, now, env.ctx)
+  if (ops.status) sla = slaAfterStatus(sla, ops.status.from, ops.status.to, now, env.ctx)
+  return { sla }
+}
+
+const wibFormat = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+const formatWib = (d: Date) => wibFormat.format(d)
+
+/** Pick the next agent of a round-robin category (agents in the category's order). */
+async function nextRoundRobin(category: TicketCategory) {
+  const candidates = (await assignableStaff(category.id))
+    .filter((m) => category.agentIds.includes(m.id))
+    .sort((a, b) => category.agentIds.indexOf(a.id) - category.agentIds.indexOf(b.id))
+  if (!candidates.length) return null
+  const doc = await CounterModel.findOneAndUpdate(
+    { _id: `rr:${category.id}` },
+    { $inc: { seq: 1 } },
+    { upsert: true, returnDocument: 'after', lean: true },
+  )
+  const member = candidates[(Number(doc?.seq ?? 1) - 1) % candidates.length]!
+  return { id: member.id, name: member.name, email: member.email }
 }
 
 const ticketRef = (t: Doc) => {
@@ -289,8 +406,8 @@ export type OpenTicketInput = {
   staff?: StaffActor
   /** Restricted categories are only allowed for staff and dedicated forms (CSIRT). */
   allowRestricted?: boolean
-  /** CSIRT incident details (Phase 5). */
-  incident?: Record<string, unknown>
+  /** CSIRT incident details (structured report). */
+  incident?: IncidentDetails
 }
 
 export async function openTicket(input: OpenTicketInput) {
@@ -303,9 +420,9 @@ export async function openTicket(input: OpenTicketInput) {
   if (!category || !category.active) throw new TicketError('invalid_category')
   if (category.visibility === 'restricted' && !input.allowRestricted && !input.staff) throw new TicketError('invalid_category')
 
-  // Customers pick up to "high"; staff may set any priority.
+  // Customers pick up to "high"; staff and CSIRT incident reports (impact) may set any priority.
   const priority: TicketPriority = isTicketPriority(input.priority)
-    ? input.staff || (customerPriorities as readonly string[]).includes(input.priority)
+    ? input.staff || input.channel === 'csirt' || (customerPriorities as readonly string[]).includes(input.priority)
       ? input.priority
       : 'high'
     : category.defaultPriority
@@ -321,6 +438,12 @@ export async function openTicket(input: OpenTicketInput) {
     internal: false,
     uploadedBy: byStaff ? { type: 'staff', id: input.staff!.id, email: input.staff!.email } : { type: 'customer', id: input.requester.customerId, email },
   })
+
+  const env = await slaEnv()
+  let sla = startTicketSla(priority, slaMode(priority, category.calendar, env.criticalAlwaysOn), env.targets, now, env.ctx)
+  // A ticket opened by staff already carries the staff's first message.
+  if (byStaff) sla = slaAfterFirstResponse(sla, now, env.ctx)
+  const assignee = !byStaff && category.autoAssign ? await nextRoundRobin(category) : null
 
   const number = await nextTicketNumber()
   let trackingId = ''
@@ -344,11 +467,13 @@ export async function openTicket(input: OpenTicketInput) {
           phone: input.requester.phone?.trim() || undefined,
           customerId: input.requester.customerId,
         },
-        assignee: null,
+        assignee,
         awaitingStaff: !byStaff,
         lastActivityAt: now,
         lastCustomerActivityAt: byStaff ? undefined : now,
+        firstResponseAt: byStaff ? now : undefined,
         incident: input.incident,
+        sla,
       })
       break
     } catch (error) {
@@ -368,37 +493,139 @@ export async function openTicket(input: OpenTicketInput) {
     body: input.body.trim(),
     attachmentIds,
   })
+  if (assignee) await addEvent(ticketId, 'assignee', { type: 'system', name: 'Penugasan otomatis' }, { to: assignee.name, isPublic: false })
 
   const t = ticketRef((await TicketModel.findById(ticketId).lean<Doc>())!)
   const url = customerAccessUrl(t)
   const emailIds: string[] = []
+  const incident = input.incident
+  const incidentRows = (locale: Locale) =>
+    incident
+      ? {
+          incidentType: incidentTypeText(incident, locale),
+          impact: impactLabels[incident.impact][locale].split(' — ')[0]!,
+          tlp: tlpCode(incident.tlp),
+          occurred: `${incident.occurredLocal.replace('T', ' ')} ${incident.timezone}`,
+          organization: t.requester.company ?? '—',
+        }
+      : null
+  const reporterRows = incidentRows(t.locale)
   emailIds.push(
     await queueEmail({
       to: [email],
-      subject: mail.ticketCreatedSubject(t),
-      element: mail.TicketCreated({
-        locale: t.locale,
-        name: t.requester.name,
-        trackingId: t.trackingId,
-        subject: t.subject,
-        url,
-        categoryName: localized(category.name, t.locale),
-        message: excerpt(input.body.trim()),
-      }),
+      subject: reporterRows ? mail.incidentReceivedSubject(t) : mail.ticketCreatedSubject(t),
+      element: reporterRows
+        ? mail.IncidentReceived({
+            locale: t.locale,
+            name: t.requester.name,
+            trackingId: t.trackingId,
+            subject: t.subject,
+            url,
+            urgent: priority === 'high' || priority === 'critical',
+            ...reporterRows,
+          })
+        : mail.TicketCreated({
+            locale: t.locale,
+            name: t.requester.name,
+            trackingId: t.trackingId,
+            subject: t.subject,
+            url,
+            categoryName: localized(category.name, t.locale),
+            message: excerpt(input.body.trim()),
+          }),
       ref: { kind: 'ticket', id: t.id },
     }),
   )
   if (!byStaff) {
+    const staffRows = incidentRows('id')
     emailIds.push(
       await queueEmail({
         to: await staffRecipients(category),
-        subject: mail.staffTicketSubject('new', t),
-        element: mail.StaffNewTicket({ ...staffEmailData(t, category), message: excerpt(input.body.trim()) }),
+        subject: staffRows ? mail.staffIncidentSubject({ ...t, tlp: staffRows.tlp }) : mail.staffTicketSubject('new', t),
+        element: staffRows
+          ? mail.StaffNewIncident({
+              ...staffEmailData(t, category),
+              ...staffRows,
+              reportType: reportTypeLabels[incident!.reportType].id,
+              message: excerpt(input.body.trim()),
+            })
+          : mail.StaffNewTicket({ ...staffEmailData(t, category), message: excerpt(input.body.trim()) }),
+        ref: { kind: 'ticket', id: t.id },
+      }),
+    )
+  }
+  if (assignee) {
+    emailIds.push(
+      await queueEmail({
+        to: [assignee.email],
+        subject: mail.staffTicketSubject('assigned', t),
+        element: mail.StaffAssigned({ ...staffEmailData(t, category), by: 'Penugasan otomatis (round-robin)' }),
         ref: { kind: 'ticket', id: t.id },
       }),
     )
   }
   return { id: t.id, number: t.number, trackingId: t.trackingId, accessUrl: url, emailIds }
+}
+
+/**
+ * DF18-CSIRT incident report from the public form. An update to an earlier report by the same
+ * reporter is added to that ticket (when it can still take replies); everything else opens a ticket
+ * in the restricted CSIRT category with the impact as priority.
+ */
+export async function submitIncidentReport(
+  input: unknown,
+  { locale, files, categoryKey = 'csirt-incident' }: { locale: Locale; files?: UploadedFile[]; categoryKey?: string },
+) {
+  const report = incidentReportSchema.parse(input)
+  const details = toIncidentDetails(report)
+  const reporter = { name: report.name, email: report.email }
+  if (report.reportType === 'update' && report.relatedTrackingId) {
+    const related = await findTicketForAccess({ trackingId: report.relatedTrackingId })
+    if (related && related.email === report.email.trim().toLowerCase()) {
+      const en = locale === 'en'
+      const summary = [
+        en ? 'Incident report update (submitted through the public form)' : 'Pembaruan laporan insiden (dikirim melalui formulir publik)',
+        `${en ? 'Incident type' : 'Tipe insiden'}: ${incidentTypeText(details, locale)}`,
+        `${en ? 'Impact' : 'Dampak'}: ${impactLabels[details.impact][locale]}`,
+        `${en ? 'Still ongoing' : 'Masih berlangsung'}: ${details.ongoing}`,
+        tlpCode(details.tlp),
+        details.affectedAssets ? `${en ? 'Affected assets' : 'Aset terdampak'}: ${details.affectedAssets}` : '',
+        details.actionsTaken ? `${en ? 'Actions taken' : 'Tindakan yang sudah diambil'}: ${details.actionsTaken}` : '',
+        '',
+        report.description,
+      ]
+        .filter((l, i, all) => l || all[i - 1])
+        .join('\n')
+      try {
+        const res = await addCustomerReply(related.id, reporter, { body: summary.slice(0, MAX_MESSAGE_LENGTH), files })
+        return {
+          kind: 'update' as const,
+          id: related.id,
+          trackingId: related.trackingId,
+          accessUrl: customerAccessUrl({ id: related.id, trackingId: related.trackingId, accessVersion: related.accessVersion, locale: related.locale }),
+          emailIds: res.emailIds,
+        }
+      } catch (error) {
+        // A ticket closed too long ago takes no replies: open a new report instead.
+        if (!(error instanceof TicketError && error.code === 'closed')) throw error
+      }
+    }
+  }
+  const category = await getCategoryByKey(categoryKey)
+  if (!category) throw new TicketError('invalid_category')
+  const ticket = await openTicket({
+    categoryId: category.id,
+    subject: incidentSubject(report, locale),
+    body: report.description,
+    priority: report.impact,
+    locale,
+    channel: 'csirt',
+    allowRestricted: true,
+    requester: { ...reporter, company: report.organization, phone: report.phone },
+    files,
+    incident: details,
+  })
+  return { kind: 'new' as const, ...ticket }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -428,7 +655,13 @@ export async function addCustomerReply(ticketId: string, author: CustomerAuthor,
   await TicketModel.updateOne(
     { _id: doc._id },
     {
-      $set: { ...statusPatch(t.status, next, now), awaitingStaff: true, lastActivityAt: now, lastCustomerActivityAt: now },
+      $set: {
+        ...statusPatch(t.status, next, now),
+        ...slaSet(doc.sla, await slaEnv(), now, { status: { from: t.status, to: next } }),
+        awaitingStaff: true,
+        lastActivityAt: now,
+        lastCustomerActivityAt: now,
+      },
       $inc: { replyCount: 1 },
     },
   )
@@ -451,7 +684,17 @@ export async function closeByCustomer(ticketId: string, author: CustomerAuthor) 
   const t = ticketRef(doc)
   if (t.status === 'closed') return { status: t.status, emailIds: [] }
   const now = new Date()
-  await TicketModel.updateOne({ _id: doc._id }, { $set: { ...statusPatch(t.status, 'closed', now), awaitingStaff: false, lastActivityAt: now } })
+  await TicketModel.updateOne(
+    { _id: doc._id },
+    {
+      $set: {
+        ...statusPatch(t.status, 'closed', now),
+        ...slaSet(doc.sla, await slaEnv(), now, { status: { from: t.status, to: 'closed' } }),
+        awaitingStaff: false,
+        lastActivityAt: now,
+      },
+    },
+  )
   await addEvent(doc._id, 'closed_by_customer', { type: 'customer', id: author.customerId, name: author.name, email: author.email }, { from: t.status, to: 'closed', isPublic: true })
   return { status: 'closed' as TicketStatus, emailIds: [] as string[] }
 }
@@ -462,7 +705,18 @@ export async function reopenByCustomer(ticketId: string, author: CustomerAuthor)
   if (!canCustomerReopen({ status: t.status, closedAt: doc.closedAt as Date | undefined })) throw new TicketError('closed')
   const now = new Date()
   const who = { type: 'customer' as const, id: author.customerId, name: author.name, email: author.email }
-  await TicketModel.updateOne({ _id: doc._id }, { $set: { ...statusPatch(t.status, 'open', now), awaitingStaff: true, lastActivityAt: now, lastCustomerActivityAt: now } })
+  await TicketModel.updateOne(
+    { _id: doc._id },
+    {
+      $set: {
+        ...statusPatch(t.status, 'open', now),
+        ...slaSet(doc.sla, await slaEnv(), now, { status: { from: t.status, to: 'open' } }),
+        awaitingStaff: true,
+        lastActivityAt: now,
+        lastCustomerActivityAt: now,
+      },
+    },
+  )
   await addEvent(doc._id, 'reopened', who, { from: t.status, to: 'open', isPublic: true })
   const category = await getCategory(t.categoryId)
   const emailId = await queueEmail({
@@ -550,8 +804,10 @@ export async function addStaffMessage(
 
   const now = new Date()
   const next = nextStatus && isTicketStatus(nextStatus) && nextStatus !== 'new' ? nextStatus : DEFAULT_STATUS_AFTER_STAFF_REPLY
+  const env = await slaEnv()
   const set: Record<string, unknown> = {
     ...statusPatch(t.status, next, now),
+    ...slaSet(doc.sla, env, now, { firstResponse: true, status: { from: t.status, to: next } }),
     awaitingStaff: false,
     lastActivityAt: now,
     lastStaffReplyAt: now,
@@ -577,6 +833,7 @@ export async function addStaffMessage(
       message: excerpt(body.trim()),
       statusText: statusLabel(next, t.locale, 'customer'),
       resolved: next === 'resolved' || next === 'closed',
+      rateUrl: env.csatEnabled ? rateUrl(t) : undefined,
     }),
     ref: { kind: 'ticket', id: t.id },
   })
@@ -625,11 +882,13 @@ export async function updateTicket(
     changed.push('priority')
   }
   let categoryId = t.categoryId
+  let newCategory: TicketCategory | null = null
   if (patch.categoryId && patch.categoryId !== t.categoryId) {
     const category = await getCategory(patch.categoryId)
     if (!category || !inScope(scope, category.id)) throw new TicketError('invalid_category')
     set.categoryId = new mongoose.Types.ObjectId(category.id)
     categoryId = category.id
+    newCategory = category
     const from = await getCategory(t.categoryId)
     events.push(['category', from?.name.id, category.name.id, false])
     changed.push('category')
@@ -658,6 +917,23 @@ export async function updateTicket(
     changed.push('status')
   }
   if (!changed.length) return { changed, emailIds }
+
+  // SLA: new targets/mode for a new priority or category, then the status transition.
+  const env = await slaEnv()
+  const retarget =
+    changed.includes('priority') || changed.includes('category')
+      ? {
+          priority: (set.priority as TicketPriority | undefined) ?? t.priority,
+          calendar: (newCategory ?? (await getCategory(t.categoryId)))?.calendar ?? 'business',
+        }
+      : undefined
+  Object.assign(
+    set,
+    slaSet(doc.sla, env, now, {
+      retarget,
+      status: changed.includes('status') ? { from: t.status, to: patch.status! } : undefined,
+    }),
+  )
 
   await TicketModel.updateOne({ _id: doc._id }, { $set: set })
   for (const [type, from, to, isPublic] of events) await addEvent(doc._id, type, staffAuthor(staff), { from, to, isPublic })
@@ -688,6 +964,7 @@ export async function updateTicket(
           url: customerAccessUrl(after),
           statusText,
           resolved: patch.status === 'resolved',
+          rateUrl: env.csatEnabled ? rateUrl(after) : undefined,
         }),
         ref: { kind: 'ticket', id: t.id },
       }),
@@ -734,6 +1011,118 @@ export async function autoCloseResolvedTickets(now = new Date()) {
     }
   }
   return { closed }
+}
+
+type SlaAlert = { kind: 'warning' | 'breach'; timer: 'firstResponse' | 'resolution'; due: Date | null }
+
+/**
+ * SLA watch (worker, every minute): running clocks past their warning threshold or due time get
+ * `warnedAt`/`breachedAt`, a private timeline entry and an email — warnings to the assignee (or the
+ * category's agents), breaches also to the category's agents and the escalation addresses.
+ */
+export async function checkSlaTimers(now = new Date()) {
+  await connectDb()
+  const env = await slaEnv()
+  const timers = ['firstResponse', 'resolution'] as const
+  const candidates = await TicketModel.find({
+    status: { $in: ['new', 'open'] },
+    $or: timers.flatMap((k) => [
+      { [`sla.${k}.metAt`]: null, [`sla.${k}.breachedAt`]: null, [`sla.${k}.dueAt`]: { $lte: now } },
+      { [`sla.${k}.metAt`]: null, [`sla.${k}.warnedAt`]: null, [`sla.${k}.warnAt`]: { $lte: now } },
+    ]),
+  })
+    .limit(200)
+    .lean<Doc[]>()
+
+  let warned = 0
+  let breached = 0
+  const emailIds: string[] = []
+  for (const doc of candidates) {
+    const sla = readSla(doc.sla)
+    if (!sla) continue
+    const set: Record<string, unknown> = {}
+    const guard: Record<string, unknown> = {}
+    const alerts: SlaAlert[] = []
+    for (const k of timers) {
+      const timer = sla[k]
+      if (timer.metAt || !timer.runningSince) continue
+      if (timer.dueAt && timer.dueAt <= now && !timer.breachedAt) {
+        set[`sla.${k}.breachedAt`] = timer.dueAt
+        set[`sla.${k}.warnAt`] = null
+        if (!timer.warnedAt) set[`sla.${k}.warnedAt`] = now
+        guard[`sla.${k}.breachedAt`] = null
+        alerts.push({ kind: 'breach', timer: k, due: timer.dueAt })
+      } else if (timer.warnAt && timer.warnAt <= now && !timer.warnedAt) {
+        set[`sla.${k}.warnedAt`] = now
+        set[`sla.${k}.warnAt`] = null
+        guard[`sla.${k}.warnedAt`] = null
+        alerts.push({ kind: 'warning', timer: k, due: timer.dueAt })
+      }
+    }
+    if (!alerts.length) continue
+    // Only one worker run may claim an alert.
+    const res = await TicketModel.updateOne({ _id: doc._id, ...guard }, { $set: set })
+    if (!res.modifiedCount) continue
+
+    const t = ticketRef(doc)
+    const category = await getCategory(t.categoryId)
+    const categoryRecipients = await staffRecipients(category)
+    for (const alert of alerts) {
+      if (alert.kind === 'breach') breached++
+      else warned++
+      await addEvent(doc._id, alert.kind === 'breach' ? 'sla_breach' : 'sla_warning', { type: 'system', name: 'SLA' }, {
+        from: alert.timer,
+        to: alert.due?.toISOString(),
+        isPublic: false,
+      })
+      const to =
+        alert.kind === 'breach'
+          ? [...new Set([...(t.assignee?.email ? [t.assignee.email] : []), ...categoryRecipients, ...env.escalationEmails])]
+          : t.assignee?.email
+            ? [t.assignee.email]
+            : categoryRecipients
+      emailIds.push(
+        await queueEmail({
+          to,
+          subject: mail.staffSlaSubject({ number: t.number, subject: t.subject, kind: alert.kind, timer: alert.timer }),
+          element: mail.StaffSlaAlert({
+            ...staffEmailData(t, category),
+            kind: alert.kind,
+            timer: alert.timer,
+            due: alert.due ? formatWib(alert.due) : '—',
+            left: alert.due ? formatDuration(alert.due.getTime() - now.getTime()) : undefined,
+          }),
+          ref: { kind: 'ticket-sla', id: t.id },
+        }),
+      )
+    }
+  }
+  await deliverEmails(emailIds)
+  return { checked: candidates.length, warned, breached }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Customer satisfaction
+
+/** One rating per ticket, after it is resolved or closed (when CSAT is enabled). */
+export async function submitCsat(ticketId: string, author: CustomerAuthor, input: unknown) {
+  const data = csatInputSchema.parse(input)
+  const env = await slaEnv()
+  if (!env.csatEnabled) throw new TicketError('forbidden')
+  const doc = await loadTicket(ticketId)
+  const t = ticketRef(doc)
+  if (t.status !== 'resolved' && t.status !== 'closed') throw new TicketError('validation', 'status')
+  const now = new Date()
+  const res = await TicketModel.updateOne(
+    { _id: doc._id, 'csat.rating': { $exists: false } },
+    { $set: { csat: { rating: data.rating, comment: data.comment || undefined, at: now } } },
+  )
+  if (!res.modifiedCount) throw new TicketError('validation', 'already_rated')
+  await addEvent(doc._id, 'csat', { type: 'customer', id: author.customerId, name: author.name, email: author.email }, {
+    to: String(data.rating),
+    isPublic: false,
+  })
+  return { rating: data.rating }
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1,4 +1,6 @@
+import type { IncidentDetails } from './incident'
 import type { Locale, TicketPriority, TicketStatus } from './model'
+import type { SlaMode, TimerState } from './sla'
 
 /** Plain, serializable shapes handed to pages and client components (dates as ISO strings). */
 
@@ -14,6 +16,10 @@ export type TicketCategory = {
   defaultPriority: TicketPriority
   /** Staff ids handling this category (staff views only; empty for the portal). */
   agentIds: string[]
+  /** Round-robin new tickets over the agents. */
+  autoAssign: boolean
+  /** Extra recipients of new-ticket notifications. */
+  notifyEmails: string[]
   active: boolean
   order: number
 }
@@ -30,6 +36,9 @@ export type TicketEventType =
   | 'reopened'
   | 'closed_by_customer'
   | 'auto_closed'
+  | 'sla_warning'
+  | 'sla_breach'
+  | 'csat'
 
 export type TicketFile = {
   id: string
@@ -61,6 +70,23 @@ export type TicketMessage = {
 
 export type StaffRef = { id: string; name: string; email: string }
 
+/** One SLA clock as shown in the admin (computed at read time). */
+export type SlaTimerView = {
+  state: TimerState
+  targetMinutes: number
+  elapsedMs: number
+  /** Negative once overdue. */
+  remainingMs: number
+  percent: number
+  dueAt?: string
+  metAt?: string
+  breachedAt?: string
+}
+
+export type SlaView = { mode: SlaMode; firstResponse: SlaTimerView; resolution: SlaTimerView }
+
+export type Csat = { rating: number; comment?: string; at: string }
+
 export type TicketSummary = {
   id: string
   number: number
@@ -79,6 +105,10 @@ export type TicketSummary = {
   replyCount: number
   lastActivityAt: string
   createdAt: string
+  /** Absent for tickets created before SLA tracking. */
+  sla?: SlaView
+  /** Incident type + TLP for CSIRT reports (queue badges). */
+  incident?: Pick<IncidentDetails, 'incidentType' | 'incidentTypeOther' | 'tlp' | 'impact'>
 }
 
 export type StaffTicket = TicketSummary & {
@@ -90,6 +120,8 @@ export type StaffTicket = TicketSummary & {
   resolvedAt?: string
   closedAt?: string
   messages: TicketMessage[]
+  incidentDetails?: IncidentDetails
+  csat?: Csat
 }
 
 /** What a customer (or guest with a link) sees: public messages and files only, no staff internals. */
@@ -108,6 +140,11 @@ export type CustomerTicket = {
   resolvedAt?: string
   closedAt?: string
   messages: CustomerMessage[]
+  /** CSIRT report details as submitted by the reporter. */
+  incident?: IncidentDetails
+  csat?: Csat
+  /** Show the satisfaction form (enabled, resolved/closed, not rated yet). */
+  canRate: boolean
 }
 
 export type CustomerMessage = {

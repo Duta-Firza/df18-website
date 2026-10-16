@@ -2,7 +2,7 @@ import { cn } from '@df18/ui/lib/cn'
 import { formatBytes, isPreviewableImage, type TicketFile, type TicketMessage } from '@df18/ticketing'
 import { Download, EyeOff, Lock, Paperclip } from 'lucide-react'
 import { formatDateTime, formatRelative } from '@/lib/format'
-import { eventText } from './labels'
+import { eventText, eventTone } from './labels'
 import { PlainText } from './plain-text'
 
 const fileUrl = (id: string, inline = false) => `/api/tickets/files/${id}${inline ? '?inline=1' : ''}`
@@ -66,8 +66,8 @@ export function TicketThread({ messages, requesterEmail }: { messages: TicketMes
         if (m.kind === 'event') {
           return (
             <li key={m.id} className="flex items-start gap-2 px-2 text-xs text-muted sm:px-4">
-              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-line-strong" aria-hidden />
-              <span className="flex-1">
+              <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', eventTone(m.event?.type))} aria-hidden />
+              <span className={cn('flex-1', m.event?.type === 'sla_breach' && 'text-danger')}>
                 {eventText(m)}
                 {!m.public ? (
                   <span className="ml-1.5 inline-flex items-center gap-0.5 text-subtle" title="Tidak terlihat pelanggan">

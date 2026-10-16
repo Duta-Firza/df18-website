@@ -340,6 +340,9 @@ importers:
       '@df18/content':
         specifier: workspace:*
         version: link:../content
+      '@df18/security':
+        specifier: workspace:*
+        version: link:../security
       mongodb:
         specifier: 7.7.0
         version: 7.7.0

@@ -2,21 +2,18 @@
 
 import { Button } from '@df18/ui/components/button'
 import { cn } from '@df18/ui/lib/cn'
+import type { CannedResponse } from '@df18/ticketing'
+// Subpath imports keep zod (the index re-exports the input schemas) out of the client bundle.
 import {
   ACCEPT_ATTRIBUTE,
   acceptedTypesText,
   attachmentErrorMessage,
-  DEFAULT_STATUS_AFTER_STAFF_REPLY,
   formatBytes,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS_PER_MESSAGE,
   MAX_ATTACHMENTS_TOTAL_BYTES,
-  MAX_MESSAGE_LENGTH,
-  staffReplyStatuses,
-  statusLabel,
-  type CannedResponse,
-  type Locale,
-} from '@df18/ticketing'
+} from '@df18/ticketing/limits'
+import { DEFAULT_STATUS_AFTER_STAFF_REPLY, MAX_MESSAGE_LENGTH, staffReplyStatuses, statusLabel, type Locale } from '@df18/ticketing/model'
 import { Loader2, Lock, Paperclip, Send, StickyNote, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'

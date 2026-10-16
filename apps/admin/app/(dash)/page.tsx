@@ -1,5 +1,6 @@
 import { can } from '@df18/auth/permissions'
 import { getDashboardSummary } from '@df18/db/admin'
+import { cn } from '@df18/ui/lib/cn'
 import { staffScope, ticketCounts } from '@df18/ticketing/queries'
 import { FileText, Inbox, LifeBuoy, MailWarning, Newspaper, Rss } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -58,18 +59,25 @@ export default async function DashboardPage(props: PageProps<'/'>) {
             actions={<Link href="/tickets" className="text-sm text-primary">Buka antrean</Link>}
           />
           {tickets ? (
-            <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="grid gap-px overflow-hidden rounded-b-2xl bg-line sm:grid-cols-2 lg:grid-cols-4">
               {[
                 { label: 'Aktif', value: tickets.active, hint: `${tickets.mine} milik Anda`, href: '/tickets' },
                 { label: 'Belum ditugaskan', value: tickets.unassigned, hint: 'Perlu diambil petugas', href: '/tickets?assignee=unassigned' },
                 { label: 'Menunggu balasan', value: tickets.awaiting, hint: 'Pelanggan menunggu jawaban', href: '/tickets?awaiting=1' },
+                {
+                  label: 'SLA terlewati',
+                  value: tickets.breached,
+                  hint: tickets.atRisk ? `${tickets.atRisk} lagi berisiko` : 'Tenggat respons/penyelesaian lewat',
+                  href: '/tickets?sla=breached',
+                  alert: tickets.breached > 0,
+                },
               ].map((t) => (
-                <Link key={t.label} href={t.href} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-surface-2">
+                <Link key={t.label} href={t.href} className="flex items-center justify-between gap-4 bg-surface px-5 py-4 transition-colors hover:bg-surface-2">
                   <span>
-                    <span className="block text-sm text-muted">{t.label}</span>
+                    <span className={cn('block text-sm', 'alert' in t && t.alert ? 'text-danger' : 'text-muted')}>{t.label}</span>
                     <span className="block text-xs text-subtle">{t.hint}</span>
                   </span>
-                  <span className="font-display text-3xl font-semibold">{t.value}</span>
+                  <span className={cn('font-display text-3xl font-semibold', 'alert' in t && t.alert && 'text-danger')}>{t.value}</span>
                 </Link>
               ))}
             </div>

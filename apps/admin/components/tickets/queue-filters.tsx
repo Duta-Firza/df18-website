@@ -34,6 +34,7 @@ export function QueueFilters({
       assignee: String(f.get('assignee') ?? ''),
       awaiting: f.get('awaiting') === '1',
       q: String(f.get('q') ?? ''),
+      sla: String(f.get('sla') ?? ''),
       sort: String(f.get('sort') ?? ''),
     })
     router.push(qs ? `/tickets?${qs}` : '/tickets')
@@ -107,10 +108,16 @@ export function QueueFilters({
             </option>
           ))}
         </Select>
+        <Select name="sla" defaultValue={value.sla} key={`sla-${value.sla}`} onChange={onChange} aria-label="SLA" className="sm:w-auto">
+          <option value="">Semua SLA</option>
+          <option value="breached">SLA terlewati</option>
+          <option value="at_risk">SLA berisiko</option>
+        </Select>
         <Select name="sort" defaultValue={value.sort} key={`sort-${value.sort}`} onChange={onChange} aria-label="Urutkan" className="sm:w-auto">
           <option value="activity">Urut: aktivitas terbaru</option>
           <option value="created">Urut: terbaru dibuat</option>
           <option value="priority">Urut: prioritas</option>
+          <option value="due">Urut: tenggat SLA terdekat</option>
         </Select>
         <Checkbox name="awaiting" value="1" defaultChecked={value.awaiting} key={`awaiting-${value.awaiting}`} onChange={onChange} label="Menunggu balasan" className="col-span-2 sm:col-span-1 sm:ml-1" />
       </div>

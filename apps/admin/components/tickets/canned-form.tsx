@@ -1,7 +1,8 @@
 'use client'
 
 import { Button } from '@df18/ui/components/button'
-import { MAX_MESSAGE_LENGTH, type CannedResponse } from '@df18/ticketing'
+import type { CannedResponse } from '@df18/ticketing'
+import { MAX_MESSAGE_LENGTH } from '@df18/ticketing/model'
 import { Loader2, Save, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'

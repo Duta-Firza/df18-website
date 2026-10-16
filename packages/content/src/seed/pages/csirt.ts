@@ -250,9 +250,14 @@ export const csirtReportPage: PageInput = {
         },
         actions: [
           {
+            label: { id: 'Isi formulir laporan', en: 'Fill in the report form' },
+            href: '#incident-form',
+            variant: 'danger',
+          },
+          {
             label: { id: 'Kirim laporan via e-mail', en: 'Send a report by email' },
             href: 'mailto:sirt@csirt.df18.co.id',
-            variant: 'danger',
+            variant: 'secondary',
           },
           {
             label: { id: 'Telepon +62 21 3973 1540', en: 'Call +62 21 3973 1540' },
@@ -260,6 +265,18 @@ export const csirtReportPage: PageInput = {
             variant: 'secondary',
           },
         ],
+      },
+    },
+    {
+      id: 'incident-form',
+      type: 'incidentForm',
+      data: {
+        eyebrow: { id: 'Formulir aduan insiden siber', en: 'Cyber incident report form' },
+        title: { id: 'Laporkan insiden ke DF18-CSIRT', en: 'Report an incident to DF18-CSIRT' },
+        description: {
+          id: 'Isi formulir berikut sesuai RFC 2350 DF18-CSIRT. Laporan langsung masuk ke tim CSIRT dan Anda menerima ID pelacakan melalui e-mail.',
+          en: 'Complete this form as described in the DF18-CSIRT RFC 2350. Your report goes straight to the CSIRT team and you receive a tracking ID by email.',
+        },
       },
     },
     {
