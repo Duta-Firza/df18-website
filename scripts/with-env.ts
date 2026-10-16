@@ -1,7 +1,8 @@
 /**
  * Runs a command with the monorepo root .env loaded into the environment, so every child process
  * (e.g. Next.js proxy and render workers) inherits it. Variables already set (CI, containers) win.
- * Usage: node ../../scripts/with-env.ts next dev
+ * Arguments may reference env vars as `{NAME:default}`, expanded after .env is loaded, e.g.
+ *   node ../../scripts/with-env.ts next dev --port {PORT:3000}
  */
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -11,7 +12,10 @@ import { fileURLToPath } from 'node:url'
 const envFile = fileURLToPath(new URL('../.env', import.meta.url))
 if (existsSync(envFile)) process.loadEnvFile(envFile)
 
-const [command, ...args] = process.argv.slice(2)
+const expand = (arg: string) =>
+  arg.replace(/\{([A-Z0-9_]+)(?::([^}]*))?\}/g, (_, name: string, fallback = '') => process.env[name] || fallback)
+
+const [command, ...args] = process.argv.slice(2).map(expand)
 if (!command) {
   console.error('Usage: with-env <command> [...args]')
   process.exit(1)

@@ -68,6 +68,11 @@ export const PageModel = defineModel(
       blocks: { type: [Mixed], default: [] },
       status: { type: String, enum: ['draft', 'published', 'archived'], default: 'published' },
       publishedAt: Date,
+      /** Unpublished edits: { title, seo, blocks, updatedAt, updatedBy }. */
+      draft: Mixed,
+      /** When set, the worker publishes the draft at this time. */
+      publishAt: Date,
+      updatedBy: { id: String, email: String },
     },
     timestamps,
   ).index({ site: 1, slug: 1 }, { unique: true }),
@@ -88,6 +93,7 @@ export const PostModel = defineModel(
       author: String,
       status: { type: String, enum: ['draft', 'published'], default: 'draft' },
       publishedAt: Date,
+      updatedBy: { id: String, email: String },
     },
     timestamps,
   ).index({ status: 1, publishedAt: -1 }),

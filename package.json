@@ -16,7 +16,8 @@
     "db:seed": "pnpm --filter @df18/db seed",
     "job": "pnpm --filter @df18/jobs run-job",
     "test": "turbo run test",
-    "revalidate": "node --env-file-if-exists=.env scripts/revalidate.ts"
+    "revalidate": "node --env-file-if-exists=.env scripts/revalidate.ts",
+    "create-super-admin": "pnpm --filter @df18/auth create-super-admin"
   },
   "devDependencies": {
     "prettier": "3.9.10",

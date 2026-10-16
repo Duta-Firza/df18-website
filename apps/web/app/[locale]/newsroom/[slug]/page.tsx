@@ -1,9 +1,12 @@
 import { t as tr } from '@df18/content'
+import { getPostForPreview } from '@df18/db/admin'
 import { Container, Section } from '@df18/ui/components/layout'
 import { ArrowLeft } from 'lucide-react'
 import type { Metadata } from 'next'
+import { draftMode } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { cache } from 'react'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { proseClass } from '@/components/rich-text/prose'
 import { RichText } from '@/components/rich-text/render'
@@ -16,9 +19,14 @@ import { getLinker } from '@/lib/server-context'
 
 type Props = PageProps<'/[locale]/newsroom/[slug]'>
 
+/** Published post, or in draft mode (admin preview) any post including drafts and scheduled ones. */
+const loadPost = cache(async (slug: string) =>
+  (await draftMode()).isEnabled ? getPostForPreview(slug) : getPost(slug),
+)
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { slug } = await props.params
-  const [{ locale, ctx }, post] = await Promise.all([getLinker(), getPost(slug)])
+  const [{ locale, ctx }, post] = await Promise.all([getLinker(), loadPost(slug)])
   if (!post) return {}
   return pageMetadata({
     locale,
@@ -32,7 +40,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function PostPage(props: Props) {
   const { slug } = await props.params
-  const [{ locale, ctx, link }, post] = await Promise.all([getLinker(), getPost(slug)])
+  const [{ locale, ctx, link }, post] = await Promise.all([getLinker(), loadPost(slug)])
   if (!post) notFound()
   const [t, nav, format, blocks] = await Promise.all([
     getTranslations({ locale, namespace: 'post' }),

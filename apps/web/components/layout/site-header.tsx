@@ -4,8 +4,8 @@ import { StatusDot } from '@df18/ui/components/eyebrow'
 import { Logo } from '@df18/ui/components/logo'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { getSolutionsNav } from '@/lib/data'
-import { routes } from '@/lib/links'
+import { getSettings, getSolutionsNav } from '@/lib/data'
+import { href, routes } from '@/lib/links'
 import { getLinker } from '@/lib/server-context'
 import { DesktopNav } from './desktop-nav'
 import { LocaleSwitcher } from './locale-switcher'
@@ -28,23 +28,34 @@ export async function SiteHeader() {
         services: p.services.map((s) => ({ slug: s.slug, icon: s.icon, name: tr(s.name, locale) })),
       }))
 
+  const settings = await getSettings()
+  // Header links come from Site Settings (admin); fall back to the built-in defaults.
+  const configured = settings.navigation?.[ctx.site] ?? []
+  const fallback = isCsirt
+    ? [
+        { label: t('csirtHome'), path: routes.csirt },
+        { label: 'RFC 2350', path: routes.rfc2350 },
+        { label: t('threatFeed'), path: routes.threatFeed },
+        { label: 'DF18.co.id', path: '/' },
+      ]
+    : [
+        { label: t('about'), path: routes.about },
+        { label: t('csirt'), path: routes.csirt },
+        { label: t('insights'), path: routes.insights },
+        { label: t('threatIntel'), path: routes.threatIntel },
+        { label: t('trust'), path: routes.trust },
+      ]
+  const items = configured.length ? configured.map((i) => ({ label: tr(i.label, locale), path: i.path })) : fallback
+
   const nav: HeaderNav = {
     site: ctx.site,
     pillars,
-    links: isCsirt
-      ? [
-          { label: t('csirtHome'), path: routes.csirt },
-          { label: 'RFC 2350', path: routes.rfc2350 },
-          { label: t('threatFeed'), path: routes.threatFeed },
-          { label: 'DF18.co.id', path: '/', external: true },
-        ]
-      : [
-          { label: t('about'), path: routes.about },
-          { label: t('csirt'), path: routes.csirt },
-          { label: t('insights'), path: routes.insights },
-          { label: t('threatIntel'), path: routes.threatIntel },
-          { label: t('trust'), path: routes.trust, wide: true },
-        ],
+    links: items.map((item, i) => ({
+      ...item,
+      // Links to the other host get an "external" arrow; extra items hide below xl to keep the bar on one line.
+      external: /^https?:/.test(href(locale, item.path, ctx)),
+      wide: !isCsirt && i >= 4,
+    })),
     labels: {
       solutions: t('solutions'),
       primary: t('primary'),

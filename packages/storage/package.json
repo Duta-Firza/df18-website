@@ -1,0 +1,26 @@
+{
+  "name": "@df18/storage",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1152.0"
+  },
+  "devDependencies": {
+    "@df18/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "aws-sdk-client-mock": "4.1.0",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "vitest": "5.0.4"
+  }
+}

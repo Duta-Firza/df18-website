@@ -68,6 +68,22 @@ export const site: SiteSettings = {
   securityTxtExpires: '2027-04-15T00:00:00.000Z',
   ticker,
   stats,
+  notifications: { inquiryRecipients: ['info@df18.co.id'] },
+  navigation: {
+    corporate: [
+      { label: { id: 'Tentang Kami', en: 'About' }, path: '/about' },
+      { label: { id: 'DF18-CSIRT', en: 'DF18-CSIRT' }, path: '/csirt' },
+      { label: { id: 'Insight', en: 'Insights' }, path: '/newsroom' },
+      { label: { id: 'Threat Intel', en: 'Threat Intel' }, path: '/threat-intel' },
+      { label: { id: 'Trust Center', en: 'Trust Center' }, path: '/trust' },
+    ],
+    csirt: [
+      { label: { id: 'Beranda CSIRT', en: 'CSIRT home' }, path: '/csirt' },
+      { label: { id: 'RFC 2350', en: 'RFC 2350' }, path: '/csirt/rfc2350' },
+      { label: { id: 'Threat Feed', en: 'Threat Feed' }, path: '/csirt/threat-feed' },
+      { label: { id: 'DF18.co.id', en: 'DF18.co.id' }, path: '/' },
+    ],
+  },
 }
 
 export const partners: LogoItem[] = [

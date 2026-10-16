@@ -1,0 +1,33 @@
+{
+  "name": "@df18/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./staff": "./src/staff.ts",
+    "./permissions": "./src/permissions.ts",
+    "./staff-client": "./src/staff-client.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "create-super-admin": "tsx --env-file-if-exists=../../.env src/cli/create-super-admin.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@better-auth/mongo-adapter": "1.7.10",
+    "@df18/db": "workspace:*",
+    "@df18/email": "workspace:*",
+    "better-auth": "1.7.10",
+    "mongodb": "7.7.0",
+    "mongoose": "9.11.2"
+  },
+  "devDependencies": {
+    "@df18/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "tsx": "4.23.15",
+    "vitest": "5.0.4"
+  }
+}

@@ -1,6 +1,6 @@
 'use server'
 
-import { consumeChallenge, createInquiry, hitRateLimit } from '@df18/db'
+import { consumeChallenge, createInquiry, getSettings, hitRateLimit } from '@df18/db'
 import { deliverEmail, queueEmail } from '@df18/email'
 import {
   InquiryAcknowledgement,
@@ -80,9 +80,11 @@ export async function submitInquiry(_prev: InquiryState, form: FormData): Promis
     const { consent: _consent, ...inquiry } = data
     const id = await createInquiry(inquiry)
     const emailData = { ...inquiry, id }
-    const notifyTo = (process.env.INQUIRY_NOTIFY_TO ?? 'info@df18.co.id')
-      .split(',')
-      .map((s) => s.trim())
+    // Recipients are managed in the admin (site settings); INQUIRY_NOTIFY_TO is the fallback.
+    const configured = (await getSettings()).notifications?.inquiryRecipients ?? []
+    const notifyTo = configured.length
+      ? configured
+      : (process.env.INQUIRY_NOTIFY_TO ?? 'info@df18.co.id').split(',').map((s) => s.trim())
     const ids = await Promise.all([
       queueEmail({
         to: notifyTo,

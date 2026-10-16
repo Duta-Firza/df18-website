@@ -10,8 +10,9 @@ export const richTextExtensions: AnyExtension[] = [
     heading: { levels: [2, 3, 4] },
     link: {
       openOnClick: false,
+      // mailto:/tel: are allowed by default; registering them as custom linkify protocols only
+      // re-initialises linkify (and warns) when two editors (ID + EN) mount together.
       autolink: true,
-      protocols: ['mailto', 'tel'],
       HTMLAttributes: { rel: 'noopener noreferrer', target: null },
     },
     underline: false,

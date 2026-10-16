@@ -1,0 +1,24 @@
+{
+  "name": "@df18/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../scripts/with-env.ts tsx watch src/index.ts",
+    "start": "node ../../scripts/with-env.ts tsx src/index.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@df18/db": "workspace:*",
+    "@df18/jobs": "workspace:*",
+    "croner": "10.0.1",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@df18/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3"
+  }
+}

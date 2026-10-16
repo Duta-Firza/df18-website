@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./models": "./src/models/index.ts"
+    "./models": "./src/models/index.ts",
+    "./admin": "./src/repos/admin/index.ts"
   },
   "scripts": {
     "lint": "eslint .",

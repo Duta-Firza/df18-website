@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node ../../scripts/with-env.ts next dev --port 3000",
+    "dev": "node ../../scripts/with-env.ts next dev --port {PORT:3000}",
     "build": "node ../../scripts/with-env.ts next build",
-    "start": "node ../../scripts/with-env.ts next start --port 3000",
+    "start": "node ../../scripts/with-env.ts next start --port {PORT:3000}",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test",
+    "e2e": "node ../../scripts/with-env.ts playwright test",
     "predev": "node ../../scripts/copy-vendor.ts",
     "prebuild": "node ../../scripts/copy-vendor.ts"
   },
@@ -28,7 +28,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@df18/storage": "workspace:*"
   },
   "devDependencies": {
     "@df18/config": "workspace:*",

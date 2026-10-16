@@ -117,6 +117,15 @@ export interface SiteSettings {
   securityTxtExpires: string
   ticker: TickerItem[]
   stats: Stat[]
+  notifications: {
+    /** Who receives contact-form inquiries (managed in the admin). */
+    inquiryRecipients: string[]
+  }
+  /** Header links per site (the solutions mega-menu is generated from the pillars). */
+  navigation?: {
+    corporate: { label: Localized; path: string }[]
+    csirt: { label: Localized; path: string }[]
+  }
 }
 
 export interface TickerItem {

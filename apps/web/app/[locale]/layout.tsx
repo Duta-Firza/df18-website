@@ -1,11 +1,13 @@
 import '../globals.css'
 import { locales } from '@df18/content'
+import { ThemeScript } from '@df18/ui/components/theme-script'
 import type { Metadata, Viewport } from 'next'
-import { headers } from 'next/headers'
+import { draftMode, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import { SiteFooter } from '@/components/layout/site-footer'
+import { PreviewBanner } from '@/components/layout/preview-banner'
 import { SiteHeader } from '@/components/layout/site-header'
 import { SiteProvider } from '@/components/site-provider'
 import { ALLOW_INDEXING } from '@/lib/env'
@@ -47,16 +49,15 @@ export const viewport: Viewport = {
   ],
 }
 
-/** Applies the stored theme before first paint (dark is the default). */
-const themeScript = `(function(){try{var t=localStorage.getItem('df18-theme');document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}})()`
 
 export default async function RootLayout({ children, params }: LayoutProps<'/[locale]'>) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
-  const [requestHeaders, ctx, t] = await Promise.all([
+  const [requestHeaders, ctx, t, draft] = await Promise.all([
     headers(),
     getSiteContext(),
     getTranslations({ locale, namespace: 'common' }),
+    draftMode(),
   ])
   const nonce = requestHeaders.get('x-nonce') ?? undefined
 
@@ -71,7 +72,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
       className={`${display.variable} ${sans.variable} ${mono.variable}`}
     >
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ThemeScript storageKey="df18-theme" nonce={nonce} />
       </head>
       <body className="min-h-dvh overflow-x-clip">
         <a
@@ -85,6 +86,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
             <SiteHeader />
             <main id="main">{children}</main>
             <SiteFooter />
+            {draft.isEnabled ? <PreviewBanner locale={locale} /> : null}
           </SiteProvider>
         </NextIntlClientProvider>
       </body>
