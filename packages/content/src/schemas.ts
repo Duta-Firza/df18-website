@@ -73,7 +73,11 @@ export const settingsSchema = z.object({
   securityTxtExpires: z.iso.datetime(),
   ticker: z.array(z.object({ label: z.string(), source: z.string(), href: z.url() })),
   stats: z.array(z.object({ value: z.string(), label: text, placeholder: z.boolean().default(false) })),
-  notifications: z.object({ inquiryRecipients: z.array(z.email()).min(1) }),
+  notifications: z.object({
+    inquiryRecipients: z.array(z.email()).min(1),
+    /** New tickets in categories without assigned agents (falls back to inquiryRecipients). */
+    ticketRecipients: z.array(z.email()).default([]),
+  }),
   navigation: z
     .object({
       corporate: z.array(navItem),

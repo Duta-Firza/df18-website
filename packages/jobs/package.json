@@ -16,6 +16,7 @@
     "@df18/db": "workspace:*",
     "@df18/email": "workspace:*",
     "@df18/security": "workspace:*",
+    "@df18/ticketing": "workspace:*",
     "entities": "8.1.0",
     "fast-xml-parser": "5.11.2"
   },

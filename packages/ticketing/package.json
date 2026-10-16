@@ -1,0 +1,34 @@
+{
+  "name": "@df18/ticketing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@df18/auth": "workspace:*",
+    "@df18/db": "workspace:*",
+    "@df18/email": "workspace:*",
+    "@df18/storage": "workspace:*",
+    "file-type": "22.2.0",
+    "mongoose": "9.11.2",
+    "nanoid": "6.0.2",
+    "react": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@df18/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "vitest": "5.0.4"
+  }
+}

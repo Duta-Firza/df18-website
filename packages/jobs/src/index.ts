@@ -1,4 +1,5 @@
 import { revalidateWeb } from '@df18/security/revalidate'
+import { autoCloseResolvedTickets } from '@df18/ticketing/service'
 import { drainOutbox } from './drain-outbox'
 import { publishScheduled } from './publish-scheduled'
 import { refreshFeeds } from './refresh-feeds'
@@ -15,6 +16,8 @@ export const jobs = {
   },
   'drain-outbox': () => drainOutbox(),
   'publish-scheduled': () => publishScheduled(),
+  /** Resolved tickets close after 7 days without a customer reply. */
+  'close-resolved-tickets': () => autoCloseResolvedTickets(),
 } as const
 
 export type JobName = keyof typeof jobs

@@ -53,8 +53,10 @@ export function resolveLegacyRedirect(
       return { status: 301, location: `${bases.webUrl}/en/privacy-policy` }
     if (p === '/feed' || p === '/comments/feed')
       return { status: 301, location: `${bases.webUrl}/feed.xml` }
-    if (p === '/support' || p === '/tims' || p.startsWith('/tims/'))
+    if (p === '/tims' || p.startsWith('/tims/'))
       return { status: 301, location: `${bases.webUrl}/support` }
+    // The support portal lives on the main host only (both locales, every subpage).
+    if (/^(\/en)?\/support(\/.*)?$/.test(p)) return { status: 301, location: `${bases.webUrl}${p}` }
     return null
   }
 

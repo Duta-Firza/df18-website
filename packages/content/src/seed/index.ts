@@ -12,6 +12,7 @@ export { feedSources } from './feed-sources'
 export { pillars } from './pillars'
 export { posts } from './posts'
 export { services } from './services'
+export { cannedResponses, ticketCategories } from './tickets'
 export { certifications, partners, postureLinks, site as settings } from './site'
 
 export const pages: PageInput[] = [

@@ -22,6 +22,10 @@ const types = [
   ['posture', 'Uji keamanan'],
   ['feeds', 'Feed'],
   ['inquiry', 'Pesan'],
+  ['ticket', 'Tiket'],
+  ['ticket_category', 'Kategori tiket'],
+  ['canned', 'Template balasan'],
+  ['ticket_view', 'Tampilan tiket'],
   ['user', 'Pengguna'],
 ] as const
 

@@ -25,6 +25,14 @@ export const navigation: NavGroup[] = [
     ],
   },
   {
+    label: 'Support',
+    items: [
+      { href: '/tickets', label: 'Tiket', icon: 'life-buoy', permission: { ticket: ['read'] } },
+      { href: '/tickets/categories', label: 'Kategori Tiket', icon: 'folder-tree', permission: { ticket: ['manage'] } },
+      { href: '/tickets/canned', label: 'Template Balasan', icon: 'message-square-text', permission: { ticket: ['manage'] } },
+    ],
+  },
+  {
     label: 'Inbox',
     items: [{ href: '/inbox', label: 'Pesan Masuk', icon: 'inbox', permission: { inbox: ['read'] } }],
   },

@@ -25,8 +25,16 @@ const nextConfig: NextConfig = {
     '@df18/email',
     '@df18/jobs',
     '@df18/storage',
+    '@df18/auth',
+    '@df18/ticketing',
   ],
   poweredByHeader: false,
+  experimental: {
+    // Ticket forms post up to 5 attachments (25 MB in total) through server actions; the proxy
+    // buffers request bodies, so it needs the same headroom.
+    serverActions: { bodySizeLimit: '26mb' },
+    proxyClientMaxBodySize: '26mb',
+  },
   // Legacy WordPress URLs end with "/"; the proxy normalizes them in a single redirect hop.
   skipTrailingSlashRedirect: true,
   images: {

@@ -1,3 +1,4 @@
+/** @jsxRuntime automatic @jsxImportSource react */
 import { Heading, Text } from 'react-email'
 import { EmailLayout, muted, text } from './layout'
 

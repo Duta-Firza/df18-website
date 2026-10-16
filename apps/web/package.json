@@ -15,11 +15,14 @@
     "prebuild": "node ../../scripts/copy-vendor.ts"
   },
   "dependencies": {
+    "@df18/auth": "workspace:*",
     "@df18/content": "workspace:*",
     "@df18/db": "workspace:*",
     "@df18/email": "workspace:*",
     "@df18/jobs": "workspace:*",
     "@df18/security": "workspace:*",
+    "@df18/storage": "workspace:*",
+    "@df18/ticketing": "workspace:*",
     "@df18/ui": "workspace:*",
     "altcha": "3.4.0",
     "lucide-react": "1.57.0",
@@ -28,8 +31,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
-    "zod": "4.6.7",
-    "@df18/storage": "workspace:*"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@df18/config": "workspace:*",

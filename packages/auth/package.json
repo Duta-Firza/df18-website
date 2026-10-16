@@ -6,7 +6,8 @@
   "exports": {
     "./staff": "./src/staff.ts",
     "./permissions": "./src/permissions.ts",
-    "./staff-client": "./src/staff-client.ts"
+    "./staff-client": "./src/staff-client.ts",
+    "./customer": "./src/customer.ts"
   },
   "scripts": {
     "lint": "eslint .",

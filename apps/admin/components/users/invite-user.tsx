@@ -46,7 +46,7 @@ export function InviteUserButton({ roles }: { roles: { value: string; label: str
           <Field label="Email" error={errors.email} htmlFor="invite-email" required>
             <Input id="invite-email" name="email" type="email" required />
           </Field>
-          <Field label="Role" htmlFor="invite-role" hint="Editor: konten & media. Agent: tiket & pesan. Admin: semua kecuali Super Admin.">
+          <Field label="Role" htmlFor="invite-role" hint="Editor: konten & media. Agent: tiket & pesan — tambahkan agen ke kategori di Support → Kategori Tiket agar tiketnya terlihat. Admin: semua kecuali Super Admin.">
             <Select id="invite-role" name="role" defaultValue="editor">
               {roles.map((r) => (
                 <option key={r.value} value={r.value}>

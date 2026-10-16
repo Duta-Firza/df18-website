@@ -21,6 +21,12 @@ describe('staff role permissions', () => {
     expect(can('agent', { content: ['write'] })).toBe(false)
     expect(can('agent', { media: ['read'] })).toBe(false)
   })
+  it('only admins assign tickets to others and manage ticket setup; editors have no ticket access', () => {
+    expect(can('agent', { ticket: ['assign'] })).toBe(false)
+    expect(can('agent', { ticket: ['manage'] })).toBe(false)
+    expect(can('admin', { ticket: ['read', 'write', 'assign', 'manage'] })).toBe(true)
+    expect(can('editor', { ticket: ['read'] })).toBe(false)
+  })
   it('unknown or missing roles have no access', () => {
     expect(can(undefined, { content: ['read'] })).toBe(false)
     expect(can('user', { content: ['read'] })).toBe(false)

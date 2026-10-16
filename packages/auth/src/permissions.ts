@@ -7,7 +7,8 @@ import { defaultStatements } from 'better-auth/plugins/admin/access'
  *   media     — media library
  *   settings  — site settings, navigation, partners, certifications, posture links, feed sources
  *   inbox     — contact-form inquiries
- *   ticket    — support tickets (Phase 4)
+ *   ticket    — support tickets: read/write within the categories an agent belongs to; `assign` to
+ *               others; `manage` = every category + categories, canned responses, shared views
  */
 export const statement = {
   ...defaultStatements,
@@ -15,7 +16,7 @@ export const statement = {
   media: ['read', 'write', 'delete'],
   settings: ['read', 'write'],
   inbox: ['read', 'write'],
-  ticket: ['read', 'write', 'assign'],
+  ticket: ['read', 'write', 'assign', 'manage'],
   audit: ['read'],
   analytics: ['read'],
 } as const

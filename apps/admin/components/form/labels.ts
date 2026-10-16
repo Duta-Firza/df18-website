@@ -84,6 +84,7 @@ const labels: Record<string, string> = {
   stats: 'Angka kunci',
   notifications: 'Notifikasi',
   inquiryRecipients: 'Penerima notifikasi formulir kontak',
+  ticketRecipients: 'Penerima notifikasi tiket baru (kategori tanpa agen)',
   navigation: 'Navigasi header',
   corporate: 'Situs utama',
   type: 'Tipe',

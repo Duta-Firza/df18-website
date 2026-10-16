@@ -13,6 +13,17 @@ export type ActionResult<T = undefined> =
   | { ok: true; data: T; message?: string; revalidated?: boolean }
   | { ok: false; error: string; fieldErrors?: Record<string, string> }
 
+/** Expected, user-facing failure: returned as-is (not logged); `fields` marks form fields. */
+export class ActionError extends Error {
+  constructor(
+    message: string,
+    readonly fields?: Record<string, string>,
+  ) {
+    super(message)
+    this.name = 'ActionError'
+  }
+}
+
 /** Zod issues → `{ "items.0.title.id": "message" }` for SchemaForm. */
 export function fieldErrors(error: ZodError): Record<string, string> {
   const out: Record<string, string> = {}
@@ -39,6 +50,7 @@ export async function runAction<T>(
     if (error instanceof ZodError) {
       return { ok: false, error: 'Periksa kembali isian yang ditandai.', fieldErrors: fieldErrors(error) }
     }
+    if (error instanceof ActionError) return { ok: false, error: error.message, fieldErrors: error.fields }
     console.error('[admin action]', error)
     return { ok: false, error: error instanceof Error ? error.message : 'Terjadi kesalahan.' }
   }

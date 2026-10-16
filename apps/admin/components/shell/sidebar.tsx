@@ -5,12 +5,15 @@ import { cn } from '@df18/ui/lib/cn'
 import {
   BadgeCheck,
   FileText,
+  FolderTree,
   Handshake,
   Image,
   Inbox,
   Layers,
   LayoutDashboard,
+  LifeBuoy,
   Menu,
+  MessageSquareText,
   Newspaper,
   Rss,
   ScrollText,
@@ -37,6 +40,9 @@ const icons: Record<string, LucideIcon> = {
   rss: Rss,
   settings: Settings,
   inbox: Inbox,
+  'life-buoy': LifeBuoy,
+  'folder-tree': FolderTree,
+  'message-square-text': MessageSquareText,
   users: Users,
   'scroll-text': ScrollText,
 }
@@ -44,7 +50,10 @@ const icons: Record<string, LucideIcon> = {
 export function Sidebar({ groups, badges }: { groups: NavGroup[]; badges: Record<string, number> }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const active = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`))
+  const matches = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`))
+  // Nested items (/tickets vs /tickets/categories): only the most specific match is active.
+  const hrefs = groups.flatMap((g) => g.items.map((i) => i.href))
+  const active = (href: string) => matches(href) && !hrefs.some((h) => h !== href && h.startsWith(`${href}/`) && matches(h))
 
   const nav = (
     <nav aria-label="Navigasi admin" className="flex flex-col gap-6 px-3 py-4">

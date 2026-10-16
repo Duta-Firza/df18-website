@@ -1,6 +1,7 @@
 import { can } from '@df18/auth/permissions'
 import { getDashboardSummary } from '@df18/db/admin'
-import { FileText, Inbox, MailWarning, Newspaper, Rss } from 'lucide-react'
+import { staffScope, ticketCounts } from '@df18/ticketing/queries'
+import { FileText, Inbox, LifeBuoy, MailWarning, Newspaper, Rss } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Card, CardHeader, PageHeader, Pill } from '@/components/ui/card'
@@ -13,6 +14,9 @@ export default async function DashboardPage(props: PageProps<'/'>) {
   const staff = await requireStaff()
   const { denied } = await props.searchParams
   const s = await getDashboardSummary()
+  const scope = can(staff.role, { ticket: ['read'] }) ? await staffScope(staff) : null
+  const hasTickets = scope ? scope.all || scope.categoryIds.length > 0 : false
+  const tickets = scope && hasTickets ? await ticketCounts(scope, staff.id) : null
   const stats = [
     { label: 'Pesan baru', value: s.counts.newInquiries, hint: `${s.counts.inquiries30d} dalam 30 hari`, icon: Inbox, href: '/inbox', show: can(staff.role, { inbox: ['read'] }) },
     { label: 'Halaman terbit', value: s.counts.pages, hint: `${s.counts.drafts} draf · ${s.counts.scheduled} terjadwal`, icon: FileText, href: '/pages', show: can(staff.role, { content: ['read'] }) },
@@ -46,7 +50,38 @@ export default async function DashboardPage(props: PageProps<'/'>) {
           </Link>
         ))}
       </div>
-      <div className="grid gap-6 xl:grid-cols-2">
+      {scope ? (
+        <Card>
+          <CardHeader
+            title="Tiket support"
+            description={scope.all ? 'Semua kategori.' : hasTickets ? `${scope.categoryIds.length} kategori yang Anda tangani.` : undefined}
+            actions={<Link href="/tickets" className="text-sm text-primary">Buka antrean</Link>}
+          />
+          {tickets ? (
+            <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {[
+                { label: 'Aktif', value: tickets.active, hint: `${tickets.mine} milik Anda`, href: '/tickets' },
+                { label: 'Belum ditugaskan', value: tickets.unassigned, hint: 'Perlu diambil petugas', href: '/tickets?assignee=unassigned' },
+                { label: 'Menunggu balasan', value: tickets.awaiting, hint: 'Pelanggan menunggu jawaban', href: '/tickets?awaiting=1' },
+              ].map((t) => (
+                <Link key={t.label} href={t.href} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-surface-2">
+                  <span>
+                    <span className="block text-sm text-muted">{t.label}</span>
+                    <span className="block text-xs text-subtle">{t.hint}</span>
+                  </span>
+                  <span className="font-display text-3xl font-semibold">{t.value}</span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="flex items-center gap-2 px-5 py-4 text-sm text-muted">
+              <LifeBuoy className="size-4 text-subtle" aria-hidden />
+              Anda belum ditambahkan ke kategori tiket mana pun. Minta admin menambahkan Anda di Kategori Tiket.
+            </p>
+          )}
+        </Card>
+      ) : null}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {can(staff.role, { inbox: ['read'] }) ? (
           <Card>
             <CardHeader title="Pesan terbaru" actions={<Link href="/inbox" className="text-sm text-primary">Lihat semua</Link>} />

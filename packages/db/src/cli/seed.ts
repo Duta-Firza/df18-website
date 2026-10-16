@@ -8,6 +8,7 @@ import * as seed from '@df18/content/seed'
 import type { Model } from 'mongoose'
 import { connectDb, disconnectDb } from '../connection'
 import {
+  CannedResponseModel,
   CertificationModel,
   FeedSourceModel,
   PageModel,
@@ -17,6 +18,7 @@ import {
   PostureLinkModel,
   ServiceModel,
   SettingsModel,
+  TicketCategoryModel,
 } from '../models'
 
 const force = process.argv.includes('--force')
@@ -98,6 +100,15 @@ await upsert(
 await upsert(
   FeedSourceModel,
   seed.feedSources.map((f) => ({ filter: { key: f.key }, doc: { ...f } })),
+)
+// Agent assignments (agentIds) are left alone, also with --force.
+await upsert(
+  TicketCategoryModel,
+  seed.ticketCategories.map((c, i) => ({ filter: { key: c.key }, doc: { ...c, order: i, active: true } })),
+)
+await upsert(
+  CannedResponseModel,
+  seed.cannedResponses.map((c, i) => ({ filter: { title: c.title }, doc: { ...c, order: i, active: true } })),
 )
 
 await disconnectDb()

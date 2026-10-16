@@ -120,6 +120,8 @@ export interface SiteSettings {
   notifications: {
     /** Who receives contact-form inquiries (managed in the admin). */
     inquiryRecipients: string[]
+    /** Who hears about new tickets in categories without agents (empty → inquiryRecipients). */
+    ticketRecipients?: string[]
   }
   /** Header links per site (the solutions mega-menu is generated from the pillars). */
   navigation?: {

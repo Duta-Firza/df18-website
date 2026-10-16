@@ -36,6 +36,9 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   // Uploaded files are public (also served by the web app) and carry their own locked-down CSP.
   if (pathname.startsWith('/media/')) return NextResponse.next()
+  // Ticket attachments: the route checks the session and sets its own `default-src 'none'; sandbox`
+  // CSP; the page CSP (img-src 'self') already allows the same-origin thumbnails.
+  if (pathname.startsWith('/api/tickets/files/')) return NextResponse.next()
   const isPublic = PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`))
   if (!isPublic && !pathname.startsWith('/api/') && !getSessionCookie(request, { cookiePrefix: 'df18_staff' })) {
     const login = new URL('/login', request.url)

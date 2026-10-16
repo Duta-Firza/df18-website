@@ -18,6 +18,8 @@ export type S3DriverOptions = {
   secretAccessKey?: string
   /** Public base URL the bucket is served from (CDN or bucket website), without a trailing slash. */
   publicUrl: string
+  /** Cache-Control stored on objects (default: public and immutable, for media). */
+  cacheControl?: string
   /** Inject a client (tests). */
   client?: S3Client
 }
@@ -70,7 +72,7 @@ export function createS3Driver(options: S3DriverOptions): StorageDriver {
           ContentType: contentType,
           ContentLength: body.length,
           // Keys are content-unique (random id per upload), so objects never change.
-          CacheControl: 'public, max-age=31536000, immutable',
+          CacheControl: options.cacheControl ?? 'public, max-age=31536000, immutable',
         }),
       )
     },

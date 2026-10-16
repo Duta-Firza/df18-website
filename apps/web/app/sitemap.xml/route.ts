@@ -1,5 +1,5 @@
 import { listPageSlugs, getPillars, getServices, listPosts } from '@/lib/data'
-import { absoluteUrl } from '@/lib/links'
+import { absoluteUrl, routes } from '@/lib/links'
 import { siteFromRequest } from '@/lib/request-site'
 
 /** Per-host sitemap with ID/EN alternates. */
@@ -23,6 +23,7 @@ export async function GET(request: Request) {
       getServices(),
       listPosts(500),
     ])
+    entries.push({ path: routes.support })
     for (const p of pillars) entries.push({ path: `/solutions/${p.key}` })
     for (const s of services) entries.push({ path: `/solutions/${s.pillar}/${s.slug}` })
     for (const p of posts) entries.push({ path: `/newsroom/${p.slug}`, lastmod: p.publishedAt })

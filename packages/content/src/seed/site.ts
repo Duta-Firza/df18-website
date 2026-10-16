@@ -68,7 +68,7 @@ export const site: SiteSettings = {
   securityTxtExpires: '2027-04-15T00:00:00.000Z',
   ticker,
   stats,
-  notifications: { inquiryRecipients: ['info@df18.co.id'] },
+  notifications: { inquiryRecipients: ['info@df18.co.id'], ticketRecipients: [] },
   navigation: {
     corporate: [
       { label: { id: 'Tentang Kami', en: 'About' }, path: '/about' },

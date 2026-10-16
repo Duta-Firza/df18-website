@@ -40,12 +40,12 @@ Kosongkan `CSIRT_URL` untuk menyajikan CSIRT di `WEB_URL/csirt` (satu domain).
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` | Lint, cek tipe, unit test (Vitest) |
 | `pnpm --filter @df18/web e2e` | Test end-to-end (Playwright) terhadap server yang sedang berjalan |
 | `pnpm db:migrate` · `pnpm db:seed [--force]` | Index database · konten awal |
-| `pnpm job refresh-feeds` · `pnpm job drain-outbox` | Ambil feed RSS · kirim ulang email yang tertunda |
+| `pnpm job refresh-feeds` · `pnpm job drain-outbox` · `pnpm job close-resolved-tickets` | Ambil feed RSS · kirim ulang email yang tertunda · tutup tiket yang selesai > 7 hari |
 | `pnpm revalidate <tag…>` | Hapus cache konten di server yang berjalan (mis. `pages settings`) |
 | `pnpm create-super-admin --email … --name …` | Buat akun Super Admin (password ditanya, atau `SUPER_ADMIN_PASSWORD`) |
 
 Job terjadwal dijalankan oleh `apps/worker` (publikasi terjadwal & antrean email tiap menit, refresh feed tiap 30
-menit; aman dijalankan di beberapa instance berkat lock di MongoDB). Di hosting serverless jalankan lewat
+menit, penutupan otomatis tiket tiap jam; aman dijalankan di beberapa instance berkat lock di MongoDB). Di hosting serverless jalankan lewat
 `POST /api/cron/<job>` dengan header `Authorization: Bearer $CRON_SECRET`.
 
 ## Struktur
@@ -61,7 +61,8 @@ packages/ui         Design system: token Tailwind v4, komponen, logo
 packages/security   HMAC, captcha ALTCHA, fetch anti-SSRF, IP klien
 packages/email      Template email (react-email), SMTP, outbox
 packages/jobs       Refresh feed RSS, pengiriman outbox, publikasi terjadwal
-packages/storage    Penyimpanan media: driver local / S3 (kontrak yang sama)
+packages/storage    Penyimpanan media: driver local / S3 (kontrak yang sama) + penyimpanan privat lampiran
+packages/ticketing  Ticketing: siklus status, tracking ID, tautan akses tamu, validasi lampiran, ClamAV, notifikasi
 scripts/            with-env, revalidate, generate-brand, extract-legacy-assets, copy-vendor
 docs/               rfc2350-v1.1-changelog.md
 ```
@@ -82,6 +83,12 @@ docs/               rfc2350-v1.1-changelog.md
   `ADMIN_IP_ALLOWLIST`; di belakang reverse proxy set `TRUST_PROXY_HOPS` agar IP di audit log benar.
 - **Media**: `STORAGE_DRIVER=local` (folder `storage/media`, gunakan volume persisten) atau `s3`
   (S3/R2/MinIO). Upload divalidasi dari isi file (magic bytes), SVG disanitasi, metadata EXIF dibuang.
+- **Support / ticketing** (`/support`, pengganti HESK): pelanggan bisa mendaftar (email wajib diverifikasi) atau
+  mengirim tiket sebagai tamu (ALTCHA + rate limit). Tamu membuka tiket lewat tautan bertanda tangan di email
+  (`CUSTOMER_AUTH_SECRET`), atau lewat "Lacak tiket" (ID pelacakan + email). Staf mengelola tiket di Admin → Support;
+  agent hanya melihat kategori tempat ia ditugaskan, catatan internal tidak pernah terlihat pelanggan. Lampiran
+  disimpan di penyimpanan privat (`PRIVATE_DIR` atau `S3_PRIVATE_BUCKET`) dan hanya bisa diunduh lewat route yang
+  mengecek akses; pemindaian virus opsional via clamd (`CLAMAV_HOST`).
 - **Notifikasi formulir kontak**: alamat penerima diatur di Admin → Pengaturan Situs → Notifikasi
   (`INQUIRY_NOTIFY_TO` hanya cadangan).
 - Halaman `/styleguide` hanya aktif di development (atau dengan `ENABLE_STYLEGUIDE=1`).

@@ -65,6 +65,10 @@ describe('legacy redirects (single 301 hop)', () => {
     ['/incident-disturbance-reporting/', `${CSIRT}/report-incident`],
     ['/cyber-news/', `${CSIRT}/threat-feed`],
     ['/privacy-policy/', `${WEB}/en/privacy-policy`],
+    ['/support', `${WEB}/support`],
+    ['/en/support', `${WEB}/en/support`],
+    ['/support/track/', `${WEB}/support/track`],
+    ['/tims/index.php', `${WEB}/support`],
   ]
   for (const [from, to] of csirt) {
     it(`csirt.df18.co.id${from}`, () => {
