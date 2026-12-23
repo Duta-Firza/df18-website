@@ -157,8 +157,10 @@ cmd_cert_dns() {
   systemctl reset-failed "$ACME_DNS_UNIT" >/dev/null 2>&1 || true
   rm -rf "$ACME_DNS_STATE"
   install -d -m 700 "$ACME_DNS_STATE" "$ACME_DNS_DIR"
+  # In df18.slice, so the waiting certbot (about 65 MB) counts against df18's memory, not dutafirza's.
   systemd-run --quiet --unit="$ACME_DNS_UNIT" --description="df18 DNS-01 certificate $name" \
-    --setenv=DF18_ACME_STATE="$ACME_DNS_STATE" \
+    --slice=df18.slice --setenv=DF18_ACME_STATE="$ACME_DNS_STATE" \
+    --setenv=DF18_ACME_WAIT="${DF18_ACME_WAIT:-259200}" \
     certbot certonly --config-dir "$ACME_DNS_DIR/config" --work-dir "$ACME_DNS_DIR/work" \
     --logs-dir "$ACME_DNS_DIR/logs" --manual --preferred-challenges dns \
     --manual-auth-hook "bash $HERE/acme-dns-hook.sh" --cert-name "$name" "${args[@]}" \

@@ -258,7 +258,9 @@ Prasyarat (bisa dikerjakan jauh sebelum hari H):
    TXT `_acme-challenge` lama boleh tetap ada. Certbot menunggu di background sampai **kedua** name server menyajikan semuanya
    (`cat /run/df18-acme-dns/status`), lalu Let's Encrypt memvalidasi (`journalctl -u df18-cert-dns -f` sampai _Successfully
    received certificate_). Sertifikat disimpan di folder certbot terpisah (`/etc/df18-acme-dns`), jadi penantian ini tidak
-   mengunci certbot milik dutafirza.com. Kalau penantian habis (6 jam), jalankan ulang; nilai TXT bisa berubah. Lalu pasang
+   mengunci certbot milik dutafirza.com. Certbot menunggu sampai 3 hari. Untuk berhenti lebih awal,
+   `sudo systemctl stop df18-cert-dns` (otorisasi tetap _pending_ di Let's Encrypt selama 7 hari). Jangan biarkan habis waktu:
+   certbot lalu tetap meminta validasi yang pasti gagal, dan nilai TXT berikutnya berubah. Lalu pasang
    nginx HTTPS dan cek dari VM:
 
    ```bash
@@ -324,6 +326,6 @@ Hari H:
 | Health check gagal setelah deploy                                                 | Rollback otomatis sudah jalan; cek `journalctl -u df18-web -u df18-admin -n 200`.                                                                              |
 | Admin 403 setelah mengisi `ADMIN_IP_ALLOWLIST`                                    | Tambahkan `127.0.0.1` (health check lokal) dan IP kantor.                                                                                                      |
 | Upload media gagal `SignatureDoesNotMatch` / 403                                  | HMAC salah atau SA belum `objectAdmin` di bucket → P3/P5.                                                                                                      |
-| `cert-dns` lama tidak selesai, status `ns3.dnet.net.id=missing`                   | ns3 belum menyalin zona terbaru (bisa ±1 jam). Certbot menunggu sampai 6 jam; cek `cat /run/df18-acme-dns/status`.                                             |
+| `cert-dns` lama tidak selesai, status `ns3.dnet.net.id=missing`                   | ns3 belum menyalin zona terbaru (bisa ±1 jam). Certbot menunggu sampai 3 hari; cek `cat /run/df18-acme-dns/status`.                                            |
 | `install.sh nginx` gagal                                                          | `nginx -t` gagal: file lama dipulihkan otomatis dan nginx tidak di-reload. Baca pesan `nginx -t`.                                                              |
 | df18 restart sendiri/OOM                                                          | Batas `df18.slice` tercapai (`journalctl -k \| grep -i oom`). Turunkan beban atau rencanakan upgrade VM ke e2-medium (butuh stop/start ±1–2 menit, jadwalkan). |

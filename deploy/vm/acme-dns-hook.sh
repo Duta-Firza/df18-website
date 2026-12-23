@@ -4,8 +4,9 @@
 # install.sh prints for the operator. On the last challenge the hook blocks until every
 # authoritative name server of the zone serves every value (a lagging secondary can take an hour):
 # Let's Encrypt asks the authoritative servers from several places, so one stale server fails the
-# whole order. DF18_ACME_WAIT caps the wait in seconds (default 6 h); progress is written to
-# $DF18_ACME_STATE/status every minute.
+# whole order. DF18_ACME_WAIT caps the wait in seconds (default 3 days: the records are added by
+# hand, maybe the next day, and Let's Encrypt keeps pending authorizations for 7 days). Progress is
+# written to $DF18_ACME_STATE/status every minute.
 set -euo pipefail
 
 STATE="${DF18_ACME_STATE:-}"
@@ -18,7 +19,7 @@ printf '_acme-challenge.%s %s\n' "$CERTBOT_DOMAIN" "$CERTBOT_VALIDATION" >>"$STA
 [ "${CERTBOT_REMAINING_CHALLENGES:-0}" = 0 ] || exit 0
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-deadline=$(($(date +%s) + ${DF18_ACME_WAIT:-21600}))
+deadline=$(($(date +%s) + ${DF18_ACME_WAIT:-259200}))
 until node "$HERE/acme-dns-check.mjs" "$STATE/records" >"$STATE/status.tmp" 2>&1; do
   mv -f "$STATE/status.tmp" "$STATE/status"
   if [ "$(date +%s)" -ge "$deadline" ]; then
