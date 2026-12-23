@@ -5,6 +5,9 @@
 #   sudo bash install.sh system [--ssh-key FILE]   user df18, folders, systemd units, sudoers
 #   sudo bash install.sh nginx <nginx-site.sh options>   write site zz-df18, nginx -t, graceful reload
 #   sudo bash install.sh cert <cert-name> <host>...      Let's Encrypt certificate (webroot, no nginx edits)
+#   sudo bash install.sh cert-dns <cert-name> <host>...  same, DNS-01 with hand-made TXT records, before
+#                                                  the A records move (separate certbot dirs, see below)
+#   sudo bash install.sh cert-dns-clean            delete that DNS-01 certificate once nginx no longer uses it
 #   sudo bash install.sh timers                    start the job/geoip/backup timers (after the 1st deploy)
 #   sudo bash install.sh guard                     check that dutafirza.com, mongod and nginx are fine
 #
@@ -21,6 +24,12 @@ ACME_ROOT=/var/www/df18-acme
 SITE_AVAILABLE=/etc/nginx/sites-available/zz-df18
 SITE_ENABLED=/etc/nginx/sites-enabled/zz-df18
 SUDOERS=/etc/sudoers.d/df18
+# DNS-01 pre-go-live certificate. Its own certbot config/work/logs dirs, so certbot's lock is not the
+# shared /etc/letsencrypt one: the issuance waits up to hours for the TXT records and must never block
+# the dutafirza.com renewal (certbot.timer). It is not renewed; `cert` replaces it after go-live.
+ACME_DNS_DIR=/etc/df18-acme-dns
+ACME_DNS_STATE=/run/df18-acme-dns
+ACME_DNS_UNIT=df18-cert-dns
 
 log() { echo "[df18-install] $*"; }
 fail() { echo "[df18-install] ERROR: $*" >&2; exit 1; }
@@ -134,6 +143,59 @@ cmd_cert() {
   guard
 }
 
+cmd_cert_dns() {
+  local name="${1:?usage: install.sh cert-dns <cert-name> <host>...}"
+  shift
+  [ $# -gt 0 ] || fail "usage: install.sh cert-dns <cert-name> <host>..."
+  systemctl is-active --quiet "$ACME_DNS_UNIT" &&
+    fail "an issuance is already running: cat $ACME_DNS_STATE/records · journalctl -u $ACME_DNS_UNIT -f"
+  [ -e "$ACME_DNS_DIR/config/live/$name/fullchain.pem" ] &&
+    fail "$ACME_DNS_DIR/config/live/$name already exists (cert-dns-clean first to issue it again)"
+  local host args=()
+  for host in "$@"; do args+=(-d "$host"); done
+
+  systemctl reset-failed "$ACME_DNS_UNIT" >/dev/null 2>&1 || true
+  rm -rf "$ACME_DNS_STATE"
+  install -d -m 700 "$ACME_DNS_STATE" "$ACME_DNS_DIR"
+  systemd-run --quiet --unit="$ACME_DNS_UNIT" --description="df18 DNS-01 certificate $name" \
+    --setenv=DF18_ACME_STATE="$ACME_DNS_STATE" \
+    certbot certonly --config-dir "$ACME_DNS_DIR/config" --work-dir "$ACME_DNS_DIR/work" \
+    --logs-dir "$ACME_DNS_DIR/logs" --manual --preferred-challenges dns \
+    --manual-auth-hook "bash $HERE/acme-dns-hook.sh" --cert-name "$name" "${args[@]}" \
+    --non-interactive --agree-tos --register-unsafely-without-email
+
+  local count=0 i
+  for i in $(seq 1 90); do
+    count=0
+    [ -f "$ACME_DNS_STATE/records" ] && count="$(wc -l <"$ACME_DNS_STATE/records")"
+    [ "$count" -ge $# ] && break
+    systemctl is-active --quiet "$ACME_DNS_UNIT" || break
+    sleep 2
+  done
+  if [ "$count" -lt $# ]; then
+    journalctl -u "$ACME_DNS_UNIT" -n 30 --no-pager >&2 || true
+    fail "certbot did not hand out the DNS challenges (see above)"
+  fi
+  log "add these TXT records in the DNS panel (name, then value):"
+  cat "$ACME_DNS_STATE/records"
+  log "certbot waits in the background until every name server serves them, then Let's Encrypt validates"
+  log "progress: cat $ACME_DNS_STATE/status · journalctl -u $ACME_DNS_UNIT -f"
+  log "result: $ACME_DNS_DIR/config/live/$name → install.sh nginx … --cert $ACME_DNS_DIR/config/live/$name"
+  guard
+}
+
+cmd_cert_dns_clean() {
+  systemctl is-active --quiet "$ACME_DNS_UNIT" && fail "the DNS-01 issuance is still running"
+  # nginx refuses to start with a missing certificate file, and dutafirza.com shares this nginx.
+  if grep -rqsF "$ACME_DNS_DIR" /etc/nginx/; then
+    fail "nginx still uses $ACME_DNS_DIR: switch the site first (install.sh nginx … --cert <name>)"
+  fi
+  rm -rf "$ACME_DNS_DIR" "$ACME_DNS_STATE"
+  systemctl reset-failed "$ACME_DNS_UNIT" >/dev/null 2>&1 || true
+  log "removed $ACME_DNS_DIR"
+  guard
+}
+
 cmd_timers() {
   [ -e "$BASE/current/web/apps/web/server.js" ] || fail "no release is active yet: deploy first"
   local timers=()
@@ -150,7 +212,9 @@ case "${1:-}" in
   system) shift; cmd_system "$@" ;;
   nginx) shift; cmd_nginx "$@" ;;
   cert) shift; cmd_cert "$@" ;;
+  cert-dns) shift; cmd_cert_dns "$@" ;;
+  cert-dns-clean) cmd_cert_dns_clean ;;
   timers) shift; cmd_timers "$@" ;;
   guard) guard ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
 esac

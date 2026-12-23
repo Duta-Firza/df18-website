@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Prints the nginx site for df18 (installed as /etc/nginx/sites-available/zz-df18 by install.sh).
 #   nginx-site.sh --web df18.co.id --csirt csirt.df18.co.id --admin admin.df18.co.id \
-#                 [--www www.df18.co.id] [--cert df18.co.id]
-# Without --cert it prints the HTTP-only bootstrap site (ACME challenges + plain proxy), used until
-# the Let's Encrypt certificate exists.
+#                 [--www www.df18.co.id] [--www-csirt www.csirt.df18.co.id] [--cert df18.co.id]
+# --www and --www-csirt hosts only redirect (to --web and --csirt). --cert is a certificate name in
+# /etc/letsencrypt/live, or the absolute path of a live/<name> folder (the DNS-01 certificate that
+# install.sh cert-dns issues before go-live). Without --cert it prints the HTTP-only bootstrap
+# site (ACME challenges + plain proxy), used until a certificate exists.
 #
 # Shared-VM rules (dutafirza.com runs on the same nginx):
 #  - the file name zz-df18 sorts after "dutafirza", so dutafirza stays the default server;
@@ -11,22 +13,37 @@
 #    (those are per-socket options and would change or break the dutafirza site).
 set -euo pipefail
 
-WEB="" CSIRT="" ADMIN="" WWW="" CERT=""
+WEB="" CSIRT="" ADMIN="" WWW="" WWW_CSIRT="" CERT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --web) WEB="$2"; shift 2 ;;
     --csirt) CSIRT="$2"; shift 2 ;;
     --admin) ADMIN="$2"; shift 2 ;;
     --www) WWW="$2"; shift 2 ;;
+    --www-csirt) WWW_CSIRT="$2"; shift 2 ;;
     --cert) CERT="$2"; shift 2 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
 [ -n "$WEB" ] && [ -n "$CSIRT" ] && [ -n "$ADMIN" ] || { echo "--web, --csirt and --admin are required" >&2; exit 2; }
 valid='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
-for h in "$WEB" "$CSIRT" "$ADMIN" ${WWW:+"$WWW"}; do
+for h in "$WEB" "$CSIRT" "$ADMIN" ${WWW:+"$WWW"} ${WWW_CSIRT:+"$WWW_CSIRT"}; do
   [[ "$h" =~ $valid ]] || { echo "invalid host name: $h" >&2; exit 2; }
 done
+CERT_DIR=""
+if [ -n "$CERT" ]; then
+  case "$CERT" in
+    /*) [[ "$CERT" =~ ^/[A-Za-z0-9._/-]+$ ]] && CERT_DIR="${CERT%/}" ;;
+    *) [[ "$CERT" =~ $valid ]] && CERT_DIR="/etc/letsencrypt/live/$CERT" ;;
+  esac
+  [ -n "$CERT_DIR" ] || { echo "invalid --cert: $CERT" >&2; exit 2; }
+fi
+# Redirect-only hosts: "from to" pairs.
+REDIRECTS=()
+[ -n "$WWW" ] && REDIRECTS+=("$WWW $WEB")
+[ -n "$WWW_CSIRT" ] && REDIRECTS+=("$WWW_CSIRT $CSIRT")
+REDIRECT_HOSTS=""
+for r in ${REDIRECTS[@]+"${REDIRECTS[@]}"}; do REDIRECT_HOSTS+=" ${r%% *}"; done
 
 RELEASE_ROOT=/opt/df18/current
 ACME_ROOT=/var/www/df18-acme
@@ -81,8 +98,8 @@ tls() {
   cat <<EOF
     listen 443 ssl;
     listen [::]:443 ssl;
-    ssl_certificate /etc/letsencrypt/live/$CERT/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/$CERT/privkey.pem;
+    ssl_certificate $CERT_DIR/fullchain.pem;
+    ssl_certificate_key $CERT_DIR/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 EOF
@@ -109,7 +126,7 @@ if [ -z "$CERT" ]; then
 server {
     listen 80;
     listen [::]:80;
-    server_name $WEB $CSIRT${WWW:+ $WWW};
+    server_name $WEB $CSIRT;
     access_log /var/log/nginx/df18.access.log;
     error_log /var/log/nginx/df18.error.log;
     client_max_body_size 30m;
@@ -128,6 +145,21 @@ $(acme)
 $(app_locations admin df18_admin)
 }
 EOF
+  for r in ${REDIRECTS[@]+"${REDIRECTS[@]}"}; do
+    cat <<EOF
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${r%% *};
+    access_log /var/log/nginx/df18.access.log;
+$(acme)
+    location / {
+        return 301 http://${r#* }\$request_uri;
+    }
+}
+EOF
+  done
   exit 0
 fi
 
@@ -135,7 +167,7 @@ cat <<EOF
 server {
     listen 80;
     listen [::]:80;
-    server_name $WEB $CSIRT $ADMIN${WWW:+ $WWW};
+    server_name $WEB $CSIRT $ADMIN$REDIRECT_HOSTS;
     access_log /var/log/nginx/df18.access.log;
     error_log /var/log/nginx/df18.error.log;
 $(acme)
@@ -163,14 +195,14 @@ $(app_locations admin df18_admin)
 }
 EOF
 
-if [ -n "$WWW" ]; then
+for r in ${REDIRECTS[@]+"${REDIRECTS[@]}"}; do
   cat <<EOF
 
 server {
 $(tls)
-    server_name $WWW;
+    server_name ${r%% *};
     access_log /var/log/nginx/df18.access.log;
-    return 301 https://$WEB\$request_uri;
+    return 301 https://${r#* }\$request_uri;
 }
 EOF
-fi
+done

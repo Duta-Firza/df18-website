@@ -156,11 +156,12 @@ lama, site ini belum menerima trafik publik, jadi aman dipasang lebih dulu. 🔒
 `nginx -t` (bila gagal, file lama dikembalikan dan nginx tidak di-reload):
 
 ```bash
-O="--web df18.co.id --csirt csirt.df18.co.id --admin admin.df18.co.id --www www.df18.co.id"
+O="--web df18.co.id --csirt csirt.df18.co.id --admin admin.df18.co.id --www www.df18.co.id --www-csirt www.csirt.df18.co.id"
 sudo bash /tmp/deploy/vm/install.sh nginx $O
 ```
 
-Sertifikat baru bisa diambil setelah DNS pindah (lihat **Go-live**).
+`www` dan `www.csirt` hanya me-redirect ke `df18.co.id` dan `csirt.df18.co.id`. Sertifikat diambil sebelum DNS pindah lewat
+validasi DNS (lihat **Go-live**, langkah 6).
 
 ## P8. Repo GitHub, secrets, variables
 
@@ -215,29 +216,79 @@ Secret runtime (Mongo, auth, SMTP, HMAC) **tidak** disimpan di GitHub, hanya di 
 
 Prasyarat (bisa dikerjakan jauh sebelum hari H):
 
-1. **Email**: 🌐 akun Resend untuk DF18 (paket gratis hanya 1 domain dan sudah dipakai dutafirza.com, jadi pakai akun terpisah
-   atau paket berbayar). Tambah domain `notify.df18.co.id`, masukkan record DKIM/SPF dari Resend ke cPanel (hanya subdomain
-   `notify`, jadi SPF/MX email kantor tidak berubah). 🔒 isi `SMTP_URL=smtps://resend:<API_KEY>@smtp.resend.com:465` via `set-env.sh`, lalu restart.
-2. **HSTS**: produksi mengirim `Strict-Transport-Security: …; includeSubDomains; preload`. Pastikan semua subdomain lain di cPanel
-   (webmail, mail, cpanel, dst.) sudah HTTPS valid sebelum domain utama pindah.
-3. Sehari sebelumnya: 🌐 turunkan TTL record `@`, `www`, `csirt`, `admin` ke 300.
+1. **Email aplikasi (Resend)**: 🌐 buat **akun Resend baru** khusus DF18. Akun Resend yang dipakai prototipe `acms` tidak bisa
+   diakses lagi. Daftarkan dengan mailbox bersama milik perusahaan (bukan email pribadi), lalu undang minimal satu anggota tim
+   lain (**Settings → Team**), agar akses tidak hilang saat ada yang keluar. Tambah domain `notify.df18.co.id` (region Tokyo,
+   `ap-northeast-1`). Masukkan record dari Resend ke cPanel: DKIM `resend._domainkey.notify`, MX + SPF `send.notify`. Semuanya di
+   bawah `notify`, jadi SPF/MX email kantor tidak berubah. Buat API key dengan **Sending access** hanya untuk domain itu.
+   🔒 Kunci diketik sendiri dan tidak tampil:
+
+   ```bash
+   read -rs K && printf 'smtps://resend:%s@smtp.resend.com:465' "$K" | sudo bash /opt/df18/current/ops/set-env.sh SMTP_URL; unset K
+   sudo systemctl restart df18-web df18-admin
+   ```
+
+   Tanpa `SMTP_URL`, email (verifikasi akun, notifikasi tiket/insiden) tertahan di antrean dan ditandai gagal setelah ±4 jam.
+
+2. **HSTS**: produksi mengirim `Strict-Transport-Security: max-age=63072000` **tanpa** `includeSubDomains`/`preload`, karena
+   subdomain lain berada di server lain dan sebagian tanpa HTTPS valid (`acms` hanya HTTP; `www.tms`, `whm` dan subdomain dua
+   tingkat seperti `webmail.csirt` tidak tercakup wildcard). Jangan menambahkannya selama kondisi itu masih ada.
+3. **Email tetap di server lama** (email di-host cPanel `115.178.135.138`). Tanpa MX yang benar, email mengikuti A record
+   `df18.co.id`/`csirt.df18.co.id` dan ikut pindah ke VM (yang tidak menerima email). Di cPanel Zone Editor sebelum hari H:
+   - `mail.df18.co.id` = **A** `115.178.135.138` (bukan CNAME ke apex);
+   - MX dengan **nama** `df18.co.id.` dan **tujuan** `mail.df18.co.id`, prioritas 0;
+   - MX dengan **nama** `csirt.df18.co.id.` dan **tujuan** `mail.df18.co.id`, prioritas 0 (alamat `sirt@csirt.df18.co.id` di situs);
+   - opsional: target SRV `_caldav(s)`/`_carddav(s)` yang menunjuk `df18.co.id` diganti `mail.df18.co.id`.
+
+   Cek: `dig +short MX df18.co.id` dan `dig +short MX csirt.df18.co.id` → `0 mail.df18.co.id.`
+   Subdomain lain (`tms`, `acms`, `staging-siberguard`, dll.) tidak terpengaruh cutover dan tidak perlu diubah.
+
+4. **Kedua name server harus sinkron**: `dig +short SOA df18.co.id @ns3.dnet.net.id` dan `@ns7.dnet.net.id` harus punya serial
+   yang sama. ns3 bisa tertinggal ±1 jam setelah perubahan di cPanel. Selama berbeda, Let's Encrypt gagal memvalidasi dan
+   pengunjung terbelah antara server lama dan VM.
+5. Sehari sebelumnya: 🌐 turunkan TTL record `@`, `csirt`, `www.csirt`, `admin` ke 300.
+6. **Sertifikat sebelum A record pindah** (validasi DNS, jadi tidak ada jeda HTTPS tidak valid saat cutover). 🔒
+
+   ```bash
+   H="df18.co.id www.df18.co.id csirt.df18.co.id www.csirt.df18.co.id admin.df18.co.id"
+   sudo bash /opt/df18/current/ops/install.sh cert-dns df18.co.id $H
+   ```
+
+   Perintah ini mencetak 5 pasang nama dan nilai. 🌐 Tambahkan sebagai record **TXT** di cPanel (TTL 300), sebagai record baru;
+   TXT `_acme-challenge` lama boleh tetap ada. Certbot menunggu di background sampai **kedua** name server menyajikan semuanya
+   (`cat /run/df18-acme-dns/status`), lalu Let's Encrypt memvalidasi (`journalctl -u df18-cert-dns -f` sampai _Successfully
+   received certificate_). Sertifikat disimpan di folder certbot terpisah (`/etc/df18-acme-dns`), jadi penantian ini tidak
+   mengunci certbot milik dutafirza.com. Kalau penantian habis (6 jam), jalankan ulang; nilai TXT bisa berubah. Lalu pasang
+   nginx HTTPS dan cek dari VM:
+
+   ```bash
+   O="--web df18.co.id --csirt csirt.df18.co.id --admin admin.df18.co.id --www www.df18.co.id --www-csirt www.csirt.df18.co.id"
+   sudo bash /opt/df18/current/ops/install.sh nginx $O --cert /etc/df18-acme-dns/config/live/df18.co.id
+   for h in $H; do curl -s -o /dev/null -w "$h %{http_code}\n" --resolve $h:443:127.0.0.1 https://$h/; done
+   ```
+
+   Sertifikat ini tidak diperpanjang otomatis (berlaku 90 hari); langkah 8 menggantinya dengan sertifikat yang diperpanjang
+   `certbot.timer`.
 
 Hari H:
 
-4. 🌐 ubah A record `@`, `www`, `csirt`, `admin` → `34.101.143.167`. **Jangan ubah MX, mail, webmail, cpanel, autodiscover, SPF/DKIM yang ada.**
-   Sejak saat ini situs lama di hosting cPanel tidak lagi diakses lewat domain.
-5. 🔒 setelah `dig +short df18.co.id` menunjukkan IP VM (sampai sertifikat terpasang, HTTPS untuk domain df18 belum valid; biasanya beberapa menit):
+7. 🌐 ubah A record `@`, `csirt`, `www.csirt`, `admin` → `34.101.143.167` (`www` adalah CNAME ke `@`, jadi ikut). **Jangan ubah
+   MX, mail, webmail, cpanel, autodiscover, SPF/DKIM yang ada.** Sejak saat ini situs lama di hosting cPanel tidak lagi diakses
+   lewat domain. Pengunjung yang sudah sampai ke VM langsung mendapat HTTPS valid dari sertifikat langkah 6.
+8. 🔒 setelah `dig +short df18.co.id @ns3.dnet.net.id` **dan** `@ns7.dnet.net.id` menunjukkan IP VM: ganti ke sertifikat biasa
+   (webroot, diperpanjang otomatis), hapus sertifikat DNS (`cert-dns-clean` menolak selama nginx masih memakainya), lalu buka
+   indexing:
 
    ```bash
-   O="--web df18.co.id --csirt csirt.df18.co.id --admin admin.df18.co.id --www www.df18.co.id"
-   sudo bash /opt/df18/current/ops/install.sh cert df18.co.id df18.co.id www.df18.co.id csirt.df18.co.id admin.df18.co.id
+   sudo bash /opt/df18/current/ops/install.sh cert df18.co.id $H
    sudo bash /opt/df18/current/ops/install.sh nginx $O --cert df18.co.id
+   sudo bash /opt/df18/current/ops/install.sh cert-dns-clean
    printf '%s' true | sudo bash /opt/df18/current/ops/set-env.sh ALLOW_INDEXING
    sudo systemctl restart df18-web df18-admin
    sudo bash /opt/df18/current/ops/install.sh guard
    ```
 
-6. Jalankan **Checklist verifikasi** di domain produksi.
+9. Jalankan **Checklist verifikasi** di domain produksi, lalu 🌐 hapus record TXT `_acme-challenge` dari langkah 6.
 
 ## Operasional
 
@@ -273,5 +324,6 @@ Hari H:
 | Health check gagal setelah deploy                                                 | Rollback otomatis sudah jalan; cek `journalctl -u df18-web -u df18-admin -n 200`.                                                                              |
 | Admin 403 setelah mengisi `ADMIN_IP_ALLOWLIST`                                    | Tambahkan `127.0.0.1` (health check lokal) dan IP kantor.                                                                                                      |
 | Upload media gagal `SignatureDoesNotMatch` / 403                                  | HMAC salah atau SA belum `objectAdmin` di bucket → P3/P5.                                                                                                      |
+| `cert-dns` lama tidak selesai, status `ns3.dnet.net.id=missing`                   | ns3 belum menyalin zona terbaru (bisa ±1 jam). Certbot menunggu sampai 6 jam; cek `cat /run/df18-acme-dns/status`.                                             |
 | `install.sh nginx` gagal                                                          | `nginx -t` gagal: file lama dipulihkan otomatis dan nginx tidak di-reload. Baca pesan `nginx -t`.                                                              |
 | df18 restart sendiri/OOM                                                          | Batas `df18.slice` tercapai (`journalctl -k \| grep -i oom`). Turunkan beban atau rencanakan upgrade VM ke e2-medium (butuh stop/start ±1–2 menit, jadwalkan). |
