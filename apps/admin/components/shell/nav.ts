@@ -35,6 +35,13 @@ export const navigation: NavGroup[] = [
     ],
   },
   {
+    label: 'Analitik',
+    items: [
+      { href: '/analytics', label: 'Statistik Pengunjung', icon: 'chart-line', permission: { analytics: ['read'] } },
+      { href: '/analytics/settings', label: 'Pengaturan Analitik', icon: 'sliders-horizontal', permission: { settings: ['write'] } },
+    ],
+  },
+  {
     label: 'Inbox',
     items: [{ href: '/inbox', label: 'Pesan Masuk', icon: 'inbox', permission: { inbox: ['read'] } }],
   },

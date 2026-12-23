@@ -5,6 +5,7 @@ import { Container, Section } from '@df18/ui/components/layout'
 import { ArrowRight, Mail, Phone } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { ctaEvent } from '@/lib/analytics'
 import { getSettings } from '@/lib/data'
 import { routes } from '@/lib/links'
 import { Actions } from './actions'
@@ -38,7 +39,11 @@ export async function CtaBlock({ data, locale, link }: BlockProps<'cta'>) {
               <Actions actions={data.actions} locale={locale} link={link} />
             ) : (
               <div className="flex flex-wrap justify-center gap-3 pt-2">
-                <Link href={link(routes.contact)} className={buttonVariants({ size: 'lg' })}>
+                <Link
+                  href={link(routes.contact)}
+                  className={buttonVariants({ size: 'lg' })}
+                  data-analytics={ctaEvent(routes.contact)}
+                >
                   {nav('contactUs')}
                   <ArrowRight aria-hidden />
                 </Link>
@@ -46,6 +51,7 @@ export async function CtaBlock({ data, locale, link }: BlockProps<'cta'>) {
                   <a
                     href={phone.href}
                     className={buttonVariants({ variant: 'secondary', size: 'lg' })}
+                    data-analytics={ctaEvent(phone.href)}
                   >
                     <Phone aria-hidden />
                     {phone.value}
@@ -57,6 +63,7 @@ export async function CtaBlock({ data, locale, link }: BlockProps<'cta'>) {
               <a
                 href={`mailto:${email.value}`}
                 className="inline-flex items-center gap-2 font-mono text-sm text-muted hover:text-fg"
+                data-analytics={ctaEvent(`mailto:${email.value}`)}
               >
                 <Mail className="size-4" aria-hidden />
                 {email.value}

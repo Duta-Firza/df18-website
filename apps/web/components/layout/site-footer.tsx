@@ -4,6 +4,7 @@ import { KeyRound, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { PGP_KEY_EVENT } from '@/lib/analytics'
 import { getCertifications, getPillars, getSettings } from '@/lib/data'
 import { routes } from '@/lib/links'
 import { getLinker } from '@/lib/server-context'
@@ -135,6 +136,7 @@ export async function SiteFooter() {
                 <span className="block text-xs text-subtle">{t('pgpKey')}</span>
                 <a
                   href={`${ctx.csirtUrl ?? ctx.webUrl}/pgp-key.asc`}
+                  data-analytics={PGP_KEY_EVENT}
                   className="font-mono text-xs break-all hover:text-fg"
                 >
                   {settings.csirt.pgpKeyId}

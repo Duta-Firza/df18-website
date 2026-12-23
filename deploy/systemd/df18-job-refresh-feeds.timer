@@ -1,0 +1,11 @@
+# every 30 minutes
+[Unit]
+Description=DF18 job refresh-feeds (every 30 minutes)
+
+[Timer]
+OnCalendar=*-*-* *:00/30:00
+AccuracySec=1s
+Unit=df18-job@refresh-feeds.service
+
+[Install]
+WantedBy=timers.target

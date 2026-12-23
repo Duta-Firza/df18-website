@@ -60,6 +60,10 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
     draftMode(),
   ])
   const nonce = requestHeaders.get('x-nonce') ?? undefined
+  // Both public hosts: the beacon doesn't count links between them as outbound.
+  const analyticsHosts = [ctx.webUrl, ctx.csirtUrl]
+    .flatMap((url) => (url ? [new URL(url).host] : []))
+    .join(' ')
 
   return (
     <html
@@ -73,6 +77,10 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
     >
       <head>
         <ThemeScript storageKey="df18-theme" nonce={nonce} />
+        {/* First-party, cookie-less analytics (public/js/m.js); editors previewing drafts are not counted. */}
+        {draft.isEnabled ? null : (
+          <script async src="/js/m.js" data-hosts={analyticsHosts} nonce={nonce} />
+        )}
       </head>
       <body className="min-h-dvh overflow-x-clip">
         <a

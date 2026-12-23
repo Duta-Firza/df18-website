@@ -1,0 +1,11 @@
+# hourly
+[Unit]
+Description=DF18 job close-resolved-tickets (hourly)
+
+[Timer]
+OnCalendar=*-*-* *:15:00
+AccuracySec=1s
+Unit=df18-job@close-resolved-tickets.service
+
+[Install]
+WantedBy=timers.target

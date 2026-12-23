@@ -1,0 +1,43 @@
+# DF18 web (df18.co.id + csirt.df18.co.id) — Next.js standalone server behind nginx.
+# `/opt/df18/current` is the symlink ops/activate.sh points at each release.
+# Runtime env: /opt/df18/shared/.env (chmod 600). It must not set PORT, HOSTNAME, NODE_ENV, TZ or
+# NODE_OPTIONS: EnvironmentFile= overrides the Environment= lines below.
+[Unit]
+Description=DF18 web (df18.co.id + csirt.df18.co.id)
+After=network-online.target mongod.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=df18
+Group=df18
+Slice=df18.slice
+WorkingDirectory=/opt/df18/current/web/apps/web
+EnvironmentFile=/opt/df18/shared/.env
+Environment=NODE_ENV=production
+Environment=PORT=3100
+# 0.0.0.0, not 127.0.0.1: with an explicit loopback HOSTNAME, Next 16 standalone builds its proxy
+# (middleware) URLs with "localhost" but resolves rewrites against "127.0.0.1", so every locale
+# rewrite (/ → /id) turns into a broken external proxy request. Reachability is limited below instead.
+Environment=HOSTNAME=0.0.0.0
+Environment=TZ=Asia/Jakarta
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=NODE_OPTIONS=--max-old-space-size=256
+ExecStart=/usr/bin/node /opt/df18/current/web/apps/web/server.js
+Restart=on-failure
+RestartSec=5
+# Never let df18 starve dutafirza or mongod: own memory caps, and the OOM killer picks df18 first.
+MemoryHigh=400M
+MemoryMax=500M
+OOMScoreAdjust=500
+# Only loopback (nginx, timers) may reach the port: the GCP firewall already blocks it from the internet,
+# this drops VPC/private-range traffic too. Outbound internet (GCS, SMTP, feeds) is unaffected.
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10
+
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

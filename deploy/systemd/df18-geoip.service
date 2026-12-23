@@ -1,0 +1,17 @@
+# Monthly refresh of the DB-IP country database for visitor analytics (the web app reloads it on its own).
+[Unit]
+Description=DF18 GeoIP database update
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=df18
+Group=df18
+Slice=df18.slice
+EnvironmentFile=/opt/df18/shared/.env
+ExecStart=/usr/bin/node /opt/df18/current/tools/geoip-update.ts
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true

@@ -1,0 +1,29 @@
+{
+  "name": "@df18/analytics",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@df18/db": "workspace:*",
+    "ipaddr.js": "2.5.0",
+    "mmdb-lib": "3.0.3",
+    "mongoose": "9.11.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@df18/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "vitest": "5.0.4"
+  }
+}

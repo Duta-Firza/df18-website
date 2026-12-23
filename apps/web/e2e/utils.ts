@@ -13,19 +13,22 @@ const webDir = path.resolve(here, '..')
 const tsx = path.resolve(webDir, '../../node_modules/.bin/tsx')
 const shots = process.env.E2E_SCREENSHOT_DIR
 
-/** Run a command of `support-helper.ts` (database side) and return its result. */
-export function helper<T>(command: string, args: Record<string, unknown>): T {
-  const out = execFileSync(
-    tsx,
-    [path.join(here, 'support-helper.ts'), command, JSON.stringify(args)],
-    {
-      cwd: webDir,
-      encoding: 'utf8',
-      env: process.env,
-    },
-  )
+/**
+ * Run a command of a database-side helper script (`support-helper.ts` unless another is named) and
+ * return its result.
+ */
+export function helper<T>(
+  command: string,
+  args: Record<string, unknown>,
+  script = 'support-helper.ts',
+): T {
+  const out = execFileSync(tsx, [path.join(here, script), command, JSON.stringify(args)], {
+    cwd: webDir,
+    encoding: 'utf8',
+    env: process.env,
+  })
   const line = out.split('\n').find((l) => l.startsWith('__RESULT__'))
-  if (!line) throw new Error(`support-helper ${command}: no result\n${out}`)
+  if (!line) throw new Error(`${script} ${command}: no result\n${out}`)
   return JSON.parse(line.slice('__RESULT__'.length)) as T
 }
 

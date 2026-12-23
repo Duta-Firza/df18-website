@@ -7,6 +7,7 @@ import { CheckCircle2, Loader2, TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
 import { useActionState, useEffect, useRef } from 'react'
 import { submitInquiry, type InquiryState } from '@/lib/actions/inquiry'
+import { track } from '@/lib/analytics'
 
 export type ContactFormLabels = Record<
   | 'name'
@@ -49,6 +50,8 @@ export function ContactFormClient({
 }) {
   const [state, action, pending] = useActionState(submitInquiry, initial)
   const formRef = useRef<HTMLFormElement>(null)
+  // Interest of the last submission (the form is gone once the success message shows).
+  const interest = useRef('')
 
   useEffect(() => {
     // The widget touches browser globals, so load it client-side only. The CSP-friendly "external"
@@ -61,7 +64,9 @@ export function ContactFormClient({
   }, [])
 
   useEffect(() => {
-    if (state.status === 'success') formRef.current?.reset()
+    if (state.status !== 'success') return
+    formRef.current?.reset()
+    track('contact_submitted', { interest: interest.current || 'general' })
   }, [state])
 
   if (state.status === 'success') {
@@ -97,7 +102,15 @@ export function ContactFormClient({
     ) : null
 
   return (
-    <form ref={formRef} action={action} noValidate className="flex flex-col gap-5">
+    <form
+      ref={formRef}
+      action={action}
+      onSubmit={(e) => {
+        interest.current = String(new FormData(e.currentTarget).get('interest') ?? '')
+      }}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="sourcePath" value="/contact" />
       {/* Honeypot, hidden from people and assistive tech. */}

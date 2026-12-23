@@ -13,6 +13,7 @@
     "run-job": "tsx --env-file-if-exists=../../.env src/cli.ts"
   },
   "dependencies": {
+    "@df18/analytics": "workspace:*",
     "@df18/db": "workspace:*",
     "@df18/email": "workspace:*",
     "@df18/security": "workspace:*",

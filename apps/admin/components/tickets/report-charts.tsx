@@ -1,31 +1,13 @@
 import { cn } from '@df18/ui/lib/cn'
 import Link from 'next/link'
+import { ChartTable } from '@/components/charts/chart-table'
+import { columnPath as column, longDate as long, niceTicks, shortDate as short } from '@/components/charts/scale'
 
 /**
  * Report charts as server-rendered SVG: geometry in attributes, colours from Tailwind classes (no
  * inline styles under the strict CSP, no chart library). Hover uses native <title> tooltips; every
- * chart also has a table/legend with the numbers.
+ * chart also has a table/legend with the numbers. Shared pieces live in `components/charts`.
  */
-
-const dayLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const longLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-/** "16 Okt" for a WIB calendar date string. */
-const short = (date: string) => dayLabel.format(new Date(`${date}T00:00:00Z`))
-const long = (date: string) => longLabel.format(new Date(`${date}T00:00:00Z`))
-
-/** Clean axis step (1, 2, 5, 10, 20, 50 …) for about four gridlines. */
-function niceStep(max: number) {
-  const raw = Math.max(1, max / 4)
-  const pow = 10 ** Math.floor(Math.log10(raw))
-  return ([1, 2, 5, 10] as const).map((m) => m * pow).find((s) => s >= raw) ?? 10 * pow
-}
-
-/** Column with a 4 px rounded top, square at the baseline. */
-function column(x: number, w: number, base: number, h: number) {
-  const r = Math.min(4, w / 2, h)
-  const y = base - h
-  return `M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${base}Z`
-}
 
 type Bucket = { start: string; end: string; created: number; resolved: number }
 
@@ -54,10 +36,7 @@ export function DailyChart({ daily }: { daily: { date: string; created: number; 
   const plotW = W - PAD.left - PAD.right
   const plotH = H - PAD.top - PAD.bottom
   const base = PAD.top + plotH
-  const max = Math.max(1, ...buckets.flatMap((b) => [b.created, b.resolved]))
-  const step = niceStep(max)
-  const top = Math.ceil(max / step) * step
-  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step)
+  const { top, ticks } = niceTicks(Math.max(1, ...buckets.flatMap((b) => [b.created, b.resolved])))
   const band = plotW / Math.max(1, buckets.length)
   const barW = Math.max(2, Math.min(12, (band * 0.7 - 2) / 2))
   const y = (v: number) => (v / top) * plotH
@@ -106,29 +85,10 @@ export function DailyChart({ daily }: { daily: { date: string; created: number; 
           <line x1={PAD.left} x2={W - PAD.right} y1={base} y2={base} className="stroke-line-strong" strokeWidth={1} />
         </svg>
       </div>
-      <details className="text-sm">
-        <summary className="cursor-pointer text-xs text-primary">Lihat sebagai tabel</summary>
-        <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-line">
-          <table className="w-full text-left text-xs [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-1.5">
-            <thead className="sticky top-0 bg-surface-2 text-subtle">
-              <tr>
-                <th>{weekly ? 'Minggu' : 'Tanggal'}</th>
-                <th className="text-right">Dibuat</th>
-                <th className="text-right">Diselesaikan</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {buckets.map((b) => (
-                <tr key={b.start}>
-                  <td>{name(b)}</td>
-                  <td className="text-right font-mono tabular-nums">{b.created}</td>
-                  <td className="text-right font-mono tabular-nums">{b.resolved}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <ChartTable
+        columns={[{ label: weekly ? 'Minggu' : 'Tanggal' }, { label: 'Dibuat', numeric: true }, { label: 'Diselesaikan', numeric: true }]}
+        rows={buckets.map((b) => ({ key: b.start, cells: [name(b), b.created, b.resolved] }))}
+      />
     </figure>
   )
 }

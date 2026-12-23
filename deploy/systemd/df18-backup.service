@@ -1,0 +1,18 @@
+# Daily dump of the df18 database → GCS bucket (BACKUP_BUCKET) + 3 local copies in /var/backups/df18.
+[Unit]
+Description=DF18 MongoDB backup
+After=mongod.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=df18
+Group=df18
+Slice=df18.slice
+ExecStart=/opt/df18/current/ops/backup-mongo.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true

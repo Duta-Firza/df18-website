@@ -1,3 +1,5 @@
+import type { ImpactLevel } from '@df18/ticketing'
+
 /** Result of a support portal form action (messages are already localized by the server). */
 export type FormState = {
   status: 'idle' | 'success' | 'error'
@@ -18,6 +20,8 @@ export type IncidentFormState = FormState & {
     kind: 'new' | 'update'
     trackingId: string
     email: string
+    /** Impact level of this report (for the `incident_reported` analytics event). */
+    impact: ImpactLevel
     /** Private link to the report (new reports only — see the action). */
     accessUrl?: string
   }

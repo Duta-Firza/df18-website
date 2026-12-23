@@ -23,6 +23,7 @@ import { getTranslations } from 'next-intl/server'
 import { PageHero } from '@/components/solutions/page-hero'
 import { TicketList } from '@/components/support/ticket-list'
 import { Notice, Panel } from '@/components/support/ui'
+import { TrackEvent } from '@/components/track-event'
 import { getCustomer } from '@/lib/customer-auth'
 import { getSettings } from '@/lib/data'
 import { routes } from '@/lib/links'
@@ -60,7 +61,11 @@ export default async function SupportPage(props: PageProps<'/[locale]/support'>)
   const notice = verifyError ? (
     <Notice tone="danger">{t('verifyFailed')}</Notice>
   ) : one(sp.verified) === '1' && customer ? (
-    <Notice tone="success">{t('verified')}</Notice>
+    <>
+      <Notice tone="success">{t('verified')}</Notice>
+      {/* The verification link signs the new customer in: registration is complete. */}
+      <TrackEvent name="account_registered" />
+    </>
   ) : one(sp.signedout) === '1' ? (
     <Notice>{t('signedOut')}</Notice>
   ) : null

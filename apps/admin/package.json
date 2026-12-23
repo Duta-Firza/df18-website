@@ -11,6 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@df18/analytics": "workspace:*",
     "@df18/auth": "workspace:*",
     "@df18/content": "workspace:*",
     "@df18/db": "workspace:*",

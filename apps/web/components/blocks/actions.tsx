@@ -3,10 +3,14 @@ import type { BlockData } from '@df18/content/blocks'
 import { buttonVariants } from '@df18/ui/components/button'
 import { ArrowRight, FileText, Siren } from 'lucide-react'
 import Link from 'next/link'
+import { ctaEvent } from '@/lib/analytics'
 
 type Action = BlockData<'pageHero'>['actions'][number]
 
-/** Renders CMS link buttons; internal paths go through the locale/host-aware linker. */
+/**
+ * Renders CMS link buttons; internal paths go through the locale/host-aware linker. Each button
+ * carries an analytics click name derived from its href (`/contact` → `cta_contact`).
+ */
 export function Actions({
   actions,
   locale,
@@ -32,6 +36,7 @@ export function Actions({
             <FileText aria-hidden />
           ) : null
         const className = buttonVariants({ variant: action.variant, size })
+        const event = ctaEvent(action.href)
         const content = (
           <>
             {icon}
@@ -45,11 +50,17 @@ export function Actions({
           </>
         )
         return url.startsWith('/') ? (
-          <Link key={i} href={url} className={className}>
+          <Link key={i} href={url} className={className} data-analytics={event}>
             {content}
           </Link>
         ) : (
-          <a key={i} href={url} className={className} {...(external ? { rel: 'noopener' } : {})}>
+          <a
+            key={i}
+            href={url}
+            className={className}
+            data-analytics={event}
+            {...(external ? { rel: 'noopener' } : {})}
+          >
             {content}
           </a>
         )

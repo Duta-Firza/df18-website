@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { nextCookies } from 'better-auth/next-js'
 import { haveIBeenPwned } from 'better-auth/plugins'
 import { MongoClient } from 'mongodb'
+import { mongoTransactionsEnabled } from './mongo-options'
 
 /**
  * Customer accounts for the support portal (df18.co.id/support). Entirely separate from staff:
@@ -49,7 +50,7 @@ export function createCustomerAuth({ sendEmail }: { sendEmail: CustomerEmailSend
     basePath: '/api/auth',
     secret,
     trustedOrigins: [baseURL],
-    database: mongodbAdapter(db, { client }),
+    database: mongodbAdapter(db, { client, transaction: mongoTransactionsEnabled() }),
     user: {
       modelName: 'customer_users',
       additionalFields: {

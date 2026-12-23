@@ -1,0 +1,11 @@
+# every 5 minutes
+[Unit]
+Description=DF18 job analytics-rollup (every 5 minutes)
+
+[Timer]
+OnCalendar=*-*-* *:00/5:50
+AccuracySec=1s
+Unit=df18-job@analytics-rollup.service
+
+[Install]
+WantedBy=timers.target

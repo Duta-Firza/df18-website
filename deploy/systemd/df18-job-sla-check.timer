@@ -1,0 +1,11 @@
+# every minute
+[Unit]
+Description=DF18 job sla-check (every minute)
+
+[Timer]
+OnCalendar=*-*-* *:*:40
+AccuracySec=1s
+Unit=df18-job@sla-check.service
+
+[Install]
+WantedBy=timers.target

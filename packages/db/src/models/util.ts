@@ -1,15 +1,32 @@
 import mongoose, { type Model, type Schema } from 'mongoose'
 
+/** Path names and types of a schema, including nested schemas (detects schema edits in dev). */
+function signature(schema: Schema): string {
+  const parts: string[] = []
+  schema.eachPath((path, type) => {
+    parts.push(`${path}:${type.instance}`)
+    const nested = (type as unknown as { schema?: Schema }).schema
+    if (nested) parts.push(`${path}{${signature(nested)}}`)
+  })
+  return parts.sort().join(',')
+}
+
+const SIGNATURE = Symbol.for('df18.schemaSignature')
+
 /**
- * Register a model once per process. In development a reloaded module re-registers it, so schema
- * changes take effect without restarting the dev server (otherwise the cached model silently drops
- * writes to new fields). Models compiled earlier keep working for code that still holds them.
+ * Register a model once per process. In development, a reloaded module whose schema changed replaces
+ * the registered model (otherwise the cached one silently drops writes to new fields). Only the
+ * registry entry is replaced; the open collection is reused.
  */
 export function defineModel<T>(name: string, schema: Schema<T>, collection: string): Model<T> {
-  if (process.env.NODE_ENV !== 'production' && mongoose.models[name]) mongoose.deleteModel(name)
-  return (
-    (mongoose.models[name] as Model<T> | undefined) ?? mongoose.model<T>(name, schema, collection)
-  )
+  const existing = mongoose.models[name] as (Model<T> & { [SIGNATURE]?: string }) | undefined
+  if (existing && process.env.NODE_ENV !== 'production' && existing[SIGNATURE] !== signature(schema)) {
+    delete (mongoose.models as Record<string, unknown>)[name]
+    delete (mongoose.connection.models as Record<string, unknown>)[name]
+  } else if (existing) return existing
+  const model = mongoose.model<T>(name, schema, collection) as Model<T> & { [SIGNATURE]?: string }
+  model[SIGNATURE] = signature(schema)
+  return model
 }
 
 /** Localized string sub-document `{ id, en }`. */

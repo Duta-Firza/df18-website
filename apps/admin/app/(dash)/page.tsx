@@ -1,8 +1,10 @@
+import { addDays, change, wibDay } from '@df18/analytics'
+import { quickStats } from '@df18/analytics/queries'
 import { can } from '@df18/auth/permissions'
 import { getDashboardSummary } from '@df18/db/admin'
 import { cn } from '@df18/ui/lib/cn'
 import { staffScope, ticketCounts } from '@df18/ticketing/queries'
-import { FileText, Inbox, LifeBuoy, MailWarning, Newspaper, Rss } from 'lucide-react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, FileText, Inbox, LifeBuoy, MailWarning, Newspaper, Rss } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Card, CardHeader, PageHeader, Pill } from '@/components/ui/card'
@@ -11,6 +13,29 @@ import { formatDateTime } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Dashboard' }
 
+const int = new Intl.NumberFormat('id-ID')
+const pct = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1, signDisplay: 'never' })
+
+/** Visitors now vs. the comparison period: arrow + relative change, or a neutral note. */
+function VisitorChange({ current, previous, versus }: { current: number; previous: number; versus: string }) {
+  const c = change(current, previous)
+  if (c === null) return <span className="text-xs text-subtle">Belum ada pembanding ({versus})</span>
+  const dir = c > 0.0005 ? 'up' : c < -0.0005 ? 'down' : 'flat'
+  const Icon = dir === 'up' ? ArrowUpRight : dir === 'down' ? ArrowDownRight : ArrowRight
+  return (
+    <span className="flex flex-wrap items-center gap-x-1.5 text-xs">
+      <span className={cn('inline-flex items-center gap-0.5 font-medium', dir === 'up' ? 'text-success' : dir === 'down' ? 'text-danger' : 'text-muted')}>
+        <Icon className="size-3.5" aria-hidden />
+        <span className="sr-only">{dir === 'up' ? 'naik' : dir === 'down' ? 'turun' : 'tetap'}</span>
+        {dir === 'flat' ? '0 %' : `${pct.format(c * 100)} %`}
+      </span>
+      <span className="text-subtle">
+        {versus} ({int.format(previous)})
+      </span>
+    </span>
+  )
+}
+
 export default async function DashboardPage(props: PageProps<'/'>) {
   const staff = await requireStaff()
   const { denied } = await props.searchParams
@@ -18,6 +43,9 @@ export default async function DashboardPage(props: PageProps<'/'>) {
   const scope = can(staff.role, { ticket: ['read'] }) ? await staffScope(staff) : null
   const hasTickets = scope ? scope.all || scope.categoryIds.length > 0 : false
   const tickets = scope && hasTickets ? await ticketCounts(scope, staff.id) : null
+  // Today vs. the same weekday last week; last 7 days vs. the 7 days before.
+  const today = wibDay(new Date())
+  const visitors = can(staff.role, { analytics: ['read'] }) ? await Promise.all([quickStats(today), quickStats(addDays(today, -7))]) : null
   const stats = [
     { label: 'Pesan baru', value: s.counts.newInquiries, hint: `${s.counts.inquiries30d} dalam 30 hari`, icon: Inbox, href: '/inbox', show: can(staff.role, { inbox: ['read'] }) },
     { label: 'Halaman terbit', value: s.counts.pages, hint: `${s.counts.drafts} draf · ${s.counts.scheduled} terjadwal`, icon: FileText, href: '/pages', show: can(staff.role, { content: ['read'] }) },
@@ -51,6 +79,33 @@ export default async function DashboardPage(props: PageProps<'/'>) {
           </Link>
         ))}
       </div>
+      {visitors ? (
+        <Card>
+          <CardHeader
+            title="Pengunjung"
+            description="Situs publik dan CSIRT, semua bahasa. Diperbarui sekitar setiap 5 menit."
+            actions={<Link href="/analytics" className="text-sm text-primary">Buka statistik</Link>}
+          />
+          <div className="grid gap-px overflow-hidden rounded-b-2xl bg-line sm:grid-cols-2">
+            {[
+              { label: 'Hari ini', now: visitors[0].today, before: visitors[1].today, versus: 'vs hari yang sama minggu lalu', href: '/analytics?period=today' },
+              { label: '7 hari terakhir', now: visitors[0].week, before: visitors[1].week, versus: 'vs 7 hari sebelumnya', href: '/analytics' },
+            ].map((v) => (
+              <Link key={v.label} href={v.href} className="flex items-center justify-between gap-4 bg-surface px-5 py-4 transition-colors hover:bg-surface-2">
+                <span className="flex flex-col gap-1">
+                  <span className="text-sm text-muted">{v.label}</span>
+                  <VisitorChange current={v.now.visitors} previous={v.before.visitors} versus={v.versus} />
+                  <span className="text-xs text-subtle">{int.format(v.now.pageviews)} tampilan halaman</span>
+                </span>
+                <span className="text-right">
+                  <span className="block font-display text-3xl font-semibold">{int.format(v.now.visitors)}</span>
+                  <span className="block text-xs text-subtle">pengunjung</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Card>
+      ) : null}
       {scope ? (
         <Card>
           <CardHeader

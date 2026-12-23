@@ -1,0 +1,11 @@
+# every minute
+[Unit]
+Description=DF18 job drain-outbox (every minute)
+
+[Timer]
+OnCalendar=*-*-* *:*:20
+AccuracySec=1s
+Unit=df18-job@drain-outbox.service
+
+[Install]
+WantedBy=timers.target

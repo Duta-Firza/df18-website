@@ -4,6 +4,7 @@ import { StatusDot } from '@df18/ui/components/eyebrow'
 import { Logo } from '@df18/ui/components/logo'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { ctaEvent } from '@/lib/analytics'
 import { getSettings, getSolutionsNav } from '@/lib/data'
 import { href, routes } from '@/lib/links'
 import { getLinker } from '@/lib/server-context'
@@ -97,6 +98,7 @@ export async function SiteHeader() {
           <ThemeToggle className="hidden sm:inline-flex" />
           <Link
             href={link(routes.reportIncident)}
+            data-analytics={ctaEvent(routes.reportIncident)}
             className={buttonVariants({
               variant: isCsirt ? 'danger' : 'secondary',
               size: 'sm',
@@ -109,6 +111,7 @@ export async function SiteHeader() {
           {isCsirt ? null : (
             <Link
               href={link(routes.contact)}
+              data-analytics={ctaEvent(routes.contact)}
               className={buttonVariants({ size: 'sm', className: 'hidden sm:inline-flex' })}
             >
               {t('contactUs')}

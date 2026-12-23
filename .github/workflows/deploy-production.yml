@@ -1,0 +1,89 @@
+name: Deploy Production
+
+# Push to main: checks → build the release on the runner (Linux x64) → rsync it to the GCP VM →
+# ops/activate.sh (migrate, switch, restart, health check, automatic rollback). The VM never builds:
+# it has 2 GB RAM and also runs dutafirza.com. One-time VM setup: deploy/README.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  # Build and ship in one job: rsync from the Linux runner keeps the executable bits of native
+  # binaries (sharp), which an upload-artifact round trip would strip.
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      RELEASE: ${{ github.sha }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        # Runtime secrets live only in /opt/df18/shared/.env on the VM. S3_PUBLIC_URL is read by
+        # apps/web/next.config.ts at build time (next/image remote patterns).
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          WEB_URL: ${{ vars.WEB_URL }}
+          CSIRT_URL: ${{ vars.CSIRT_URL }}
+          ADMIN_URL: ${{ vars.ADMIN_URL }}
+          S3_PUBLIC_URL: ${{ vars.S3_PUBLIC_URL }}
+        run: |
+          pnpm build
+          pnpm build:tools
+
+      - name: Assemble release
+        run: deploy/assemble-release.sh dist/release "$RELEASE"
+
+      - name: Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          printf 'Host vm\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  BatchMode yes\n' "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
+
+      - name: Upload release
+        run: |
+          # A full copy per release (no hard links to older releases: Next may rewrite files under
+          # .next/ at runtime, which would also change the rollback target).
+          DEST="/opt/df18/releases/$RELEASE"
+          ssh vm "mkdir -p '$DEST'"
+          rsync -az --delete dist/release/ "vm:$DEST/"
+
+      - name: Activate (migrate, switch, restart, health check, rollback on failure)
+        run: ssh vm "bash /opt/df18/releases/$RELEASE/ops/activate.sh $RELEASE"

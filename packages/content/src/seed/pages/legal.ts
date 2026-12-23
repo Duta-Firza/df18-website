@@ -5,6 +5,35 @@ import { html } from '../html'
  * Adapted from the DF18-CSIRT privacy policy (last updated 21 May 2025) for the unified DF18 site.
  * Draft: needs DF18 legal review before publication.
  */
+/**
+ * "Visitor analytics" subsection of the privacy policy (Phase 6), inserted before section 3. Also
+ * added to existing databases by the `privacy policy: visitor analytics` data migration.
+ */
+export const privacyAnalyticsHtml = {
+  id: `<h3>Analitik pengunjung</h3>
+<p>Kami mengukur penggunaan Situs Web dengan sistem analitik milik kami sendiri yang berjalan di server kami, bukan layanan pihak ketiga:</p>
+<ul>
+<li>Tidak menggunakan cookie, <em>local storage</em>, atau penyimpanan lain di perangkat Anda.</li>
+<li>Alamat IP Anda hanya dipakai sesaat untuk membuat pengenal anonim harian (hash dengan kunci acak yang dihapus setelah 48 jam), menentukan negara, dan menyaring trafik internal. Alamat IP tidak disimpan.</li>
+<li>Yang dicatat: halaman yang dibuka (tanpa parameter URL), domain situs perujuk, parameter kampanye UTM, negara, jenis perangkat, jenis browser dan sistem operasi, waktu aktif di halaman, klik ke situs lain, serta event seperti pengiriman formulir. Untuk event, yang dicatat hanya pilihan kategori (misalnya topik pesan, kategori tiket, tingkat dampak, atau nilai penilaian), tidak pernah isi formulir.</li>
+<li>Data kunjungan rinci dihapus otomatis paling lama 90 hari; yang disimpan lebih lama hanya angka agregat.</li>
+<li>Jika browser Anda mengirim sinyal <em>Global Privacy Control</em> (GPC), kunjungan Anda tidak dicatat.</li>
+</ul>
+<p>Data negara menggunakan IP Geolocation by <a href="https://db-ip.com">DB-IP</a>.</p>
+`,
+  en: `<h3>Visitor analytics</h3>
+<p>We measure use of the Website with our own analytics system running on our servers, not a third-party service:</p>
+<ul>
+<li>No cookies, local storage, or other storage on your device.</li>
+<li>Your IP address is only used momentarily to create an anonymous daily identifier (a hash with a random key that is deleted after 48 hours), to determine your country, and to filter internal traffic. The IP address is not stored.</li>
+<li>What we record: the pages you open (without URL parameters), the referring site's domain, UTM campaign parameters, country, device type, browser and operating system family, active time on a page, clicks to other sites, and events such as form submissions. For events we record only the selected category (for example the message topic, ticket category, impact level, or rating), never the form contents.</li>
+<li>Detailed visit data is deleted automatically within at most 90 days; only aggregate numbers are kept longer.</li>
+<li>If your browser sends a Global Privacy Control (GPC) signal, your visit is not recorded.</li>
+</ul>
+<p>Country data uses IP Geolocation by <a href="https://db-ip.com">DB-IP</a>.</p>
+`,
+}
+
 export const privacyPage: PageInput = {
   site: 'corporate',
   slug: 'privacy-policy',
@@ -65,7 +94,7 @@ export const privacyPage: PageInput = {
 <li><strong>Cookie:</strong> Kami hanya menggunakan cookie esensial yang diperlukan agar Situs Web berfungsi, misalnya cookie yang menjaga Anda tetap masuk ke akun Anda dan mengamankan sesi Anda. Kami tidak menggunakan cookie pelacak maupun cookie iklan, dan analitik kami tidak bergantung pada cookie. Anda dapat mengelola cookie melalui pengaturan browser; namun, memblokir cookie esensial dapat membuat Anda tidak dapat masuk ke akun.</li>
 </ul>
 
-<h2>3. Cara Kami Menggunakan Informasi Anda</h2>
+${privacyAnalyticsHtml.id}<h2>3. Cara Kami Menggunakan Informasi Anda</h2>
 <p>Kami menggunakan informasi yang kami kumpulkan untuk berbagai tujuan, termasuk:</p>
 <ul>
 <li><strong>Menyediakan dan Meningkatkan Layanan:</strong> Untuk mengelola akun Anda, menyediakan layanan atau informasi yang Anda minta, menangani pertanyaan, laporan insiden siber, dan tiket dukungan Anda, serta meningkatkan fungsionalitas Situs Web kami.</li>
@@ -158,7 +187,7 @@ export const privacyPage: PageInput = {
 <li><strong>Cookies:</strong> We use only essential cookies that are necessary for the Website to function, such as cookies that keep you signed in to your account and secure your session. We do not use tracking or advertising cookies, and our analytics do not rely on cookies. You can manage cookies through your browser settings; however, blocking essential cookies may prevent you from signing in.</li>
 </ul>
 
-<h2>3. How We Use Your Information</h2>
+${privacyAnalyticsHtml.en}<h2>3. How We Use Your Information</h2>
 <p>We use the information we collect for a variety of purposes, including:</p>
 <ul>
 <li><strong>Providing and Improving the Service:</strong> To manage your account, provide the services or information you request, handle your enquiries, cyber incident reports, and support tickets, and improve the functionality of our Website.</li>

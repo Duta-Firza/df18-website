@@ -10,6 +10,7 @@ import { getTranslations } from 'next-intl/server'
 import { Icon } from '@/components/icon'
 import { ContactCta } from '@/components/sections/contact-cta'
 import { DraftNotice, PageHero } from '@/components/solutions/page-hero'
+import { ctaEvent } from '@/lib/analytics'
 import { getPillar, getService, getServices } from '@/lib/data'
 import { routes } from '@/lib/links'
 import { pillarTheme } from '@/lib/pillar-theme'
@@ -71,7 +72,11 @@ export default async function ServicePage(props: Props) {
         notice={service.draft ? <DraftNotice>{common('draftNotice')}</DraftNotice> : null}
         actions={
           <>
-            <Link href={link(routes.contact)} className={buttonVariants({ size: 'lg' })}>
+            <Link
+              href={link(routes.contact)}
+              className={buttonVariants({ size: 'lg' })}
+              data-analytics={ctaEvent(routes.contact)}
+            >
               {t('consult')}
               <ArrowRight aria-hidden />
             </Link>

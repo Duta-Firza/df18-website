@@ -41,12 +41,24 @@ Kosongkan `CSIRT_URL` untuk menyajikan CSIRT di `WEB_URL/csirt` (satu domain).
 | `pnpm --filter @df18/web e2e` | Test end-to-end (Playwright) terhadap server yang sedang berjalan |
 | `pnpm db:migrate` · `pnpm db:seed [--force]` | Index database + migrasi data (idempoten) · konten awal |
 | `pnpm job refresh-feeds` · `pnpm job drain-outbox` · `pnpm job close-resolved-tickets` · `pnpm job sla-check` | Ambil feed RSS · kirim ulang email yang tertunda · tutup tiket yang selesai > 7 hari · peringatan/pelanggaran SLA |
+| `pnpm geoip:update` | Unduh/perbarui database negara DB-IP Lite untuk analitik (bulanan) |
 | `pnpm revalidate <tag…>` | Hapus cache konten di server yang berjalan (mis. `pages settings`) |
 | `pnpm create-super-admin --email … --name …` | Buat akun Super Admin (password ditanya, atau `SUPER_ADMIN_PASSWORD`) |
 
 Job terjadwal dijalankan oleh `apps/worker` (publikasi terjadwal & antrean email tiap menit, refresh feed tiap 30
 menit, pengecekan SLA tiap menit, penutupan otomatis tiket tiap jam; aman dijalankan di beberapa instance berkat lock di MongoDB). Di hosting serverless jalankan lewat
 `POST /api/cron/<job>` dengan header `Authorization: Bearer $CRON_SECRET`.
+
+## Deployment
+
+Produksi berjalan di VM GCP yang sama dengan dutafirza.com (MongoDB di VM, media di Google Cloud Storage), dikirim oleh
+GitHub Actions saat push ke `main`: build di runner → rsync → `ops/activate.sh` (migrate, restart, health check, rollback
+otomatis). Panduan lengkap, isolasi dari dutafirza, dan operasional ada di [deploy/README.md](deploy/README.md).
+
+- `pnpm build:tools` membundel CLI migrate/seed/create-super-admin/revalidate ke `dist/tools` untuk server (tanpa tsx/workspace).
+- Di VM job terjadwal dijalankan timer systemd lewat `/api/cron/<job>`; `apps/worker` tetap tersedia untuk deployment Docker.
+- MongoDB standalone (tanpa replica set) butuh `MONGODB_TRANSACTIONS=false`.
+- Storage S3-compatible (GCS/R2/MinIO, yaitu `S3_ENDPOINT` diisi) hanya mengirim checksum yang wajib, karena GCS menolak header checksum default AWS SDK.
 
 ## Struktur
 
@@ -62,8 +74,10 @@ packages/security   HMAC, captcha ALTCHA, fetch anti-SSRF, IP klien
 packages/email      Template email (react-email), SMTP, outbox
 packages/jobs       Refresh feed RSS, pengiriman outbox, publikasi terjadwal
 packages/storage    Penyimpanan media: driver local / S3 (kontrak yang sama) + penyimpanan privat lampiran
+packages/analytics  Analitik pengunjung first-party: ingest beacon, rollup harian, query dashboard
 packages/ticketing  Ticketing: siklus status, tracking ID, tautan akses tamu, validasi lampiran, ClamAV, notifikasi
-scripts/            with-env, revalidate, generate-brand, extract-legacy-assets, copy-vendor
+scripts/            with-env, revalidate, generate-brand, extract-legacy-assets, copy-vendor, build-tools, geoip-update
+deploy/             runbook VM, unit systemd, generator nginx, script activate/backup/job, template env produksi
 docs/               rfc2350-v1.1-changelog.md
 ```
 
@@ -96,6 +110,12 @@ docs/               rfc2350-v1.1-changelog.md
   (24/7 untuk kategori 24/7 dan prioritas Kritis), berhenti saat menunggu pelanggan, memberi peringatan di 75 % dan
   eskalasi saat terlewati. Target, jam kerja, hari libur, dan penerima eskalasi diatur di Admin → Pengaturan SLA;
   laporan operasional + ekspor CSV di Admin → Laporan.
+- **Analitik pengunjung** (first-party, tanpa cookie/penyimpanan di browser): beacon `public/js/m.js` (~1 KB)
+  mengirim pageview (termasuk navigasi client-side), waktu aktif, klik keluar, dan event kustom
+  (`data-analytics="nama"` atau `window.df18a('nama', props)`) ke `POST /api/m`. IP hanya dipakai sesaat untuk
+  hash pengunjung harian (salt acak per hari, dihapus 48 jam), negara (DB-IP Lite / header CDN), dan pengecualian
+  IP staf — tidak pernah disimpan. Event mentah di koleksi time-series dengan retensi (default 90 hari); dashboard
+  membaca rollup harian (`pnpm job analytics-rollup`, worker tiap 5 menit).
 - **Notifikasi formulir kontak**: alamat penerima diatur di Admin → Pengaturan Situs → Notifikasi
   (`INQUIRY_NOTIFY_TO` hanya cadangan).
 - Halaman `/styleguide` hanya aktif di development (atau dengan `ENABLE_STYLEGUIDE=1`).

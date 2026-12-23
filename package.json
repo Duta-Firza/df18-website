@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
+    "build:tools": "node scripts/build-tools.ts",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,json,css,md}\"",
@@ -17,9 +18,11 @@
     "job": "pnpm --filter @df18/jobs run-job",
     "test": "turbo run test",
     "revalidate": "node --env-file-if-exists=.env scripts/revalidate.ts",
-    "create-super-admin": "pnpm --filter @df18/auth create-super-admin"
+    "create-super-admin": "pnpm --filter @df18/auth create-super-admin",
+    "geoip:update": "node --env-file-if-exists=.env scripts/geoip-update.ts"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "prettier": "3.9.10",
     "tsx": "4.23.15",
     "turbo": "2.11.8",

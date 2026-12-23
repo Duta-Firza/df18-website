@@ -90,6 +90,7 @@ export async function submitIncidentAction(
       kind: result.kind,
       trackingId: result.trackingId,
       email: report.email,
+      impact: report.impact,
       // An update only proves knowledge of a tracking ID and an email address, not access to the
       // mailbox: its private link stays in the original confirmation email.
       accessUrl: result.kind === 'new' ? result.accessUrl : undefined,

@@ -15,6 +15,7 @@
     "prebuild": "node ../../scripts/copy-vendor.ts"
   },
   "dependencies": {
+    "@df18/analytics": "workspace:*",
     "@df18/auth": "workspace:*",
     "@df18/content": "workspace:*",
     "@df18/db": "workspace:*",

@@ -3,6 +3,7 @@ import { KeyRound, PhoneCall, Search } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { Suspense } from 'react'
 import { Panel } from '@/components/support/ui'
+import { PGP_KEY_EVENT } from '@/lib/analytics'
 import { getSettings } from '@/lib/data'
 import { routes } from '@/lib/links'
 import { BlockHeading } from './heading'
@@ -69,6 +70,7 @@ export async function IncidentFormBlock({ data, locale, ctx, link }: BlockProps<
               <a
                 href={keyUrl}
                 download
+                data-analytics={PGP_KEY_EVENT}
                 className="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
               >
                 {t('keyDownload')}

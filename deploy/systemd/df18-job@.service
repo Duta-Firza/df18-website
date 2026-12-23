@@ -1,0 +1,20 @@
+# One scheduled job (%i), run through the web app's POST /api/cron/<job> (see ops/run-job.sh).
+# Triggered by the df18-job-*.timer units; a oneshot never overlaps with itself.
+[Unit]
+Description=DF18 job %i
+After=df18-web.service
+
+[Service]
+Type=oneshot
+User=df18
+Group=df18
+Slice=df18.slice
+ExecStart=/opt/df18/current/ops/run-job.sh %i
+TimeoutStartSec=330
+# run-job.sh logs failures at <3> (err) and summaries at <5> (notice); routine runs stay out of the journal.
+SyslogLevelPrefix=yes
+LogLevelMax=notice
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true

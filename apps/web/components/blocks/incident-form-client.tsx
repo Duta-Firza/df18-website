@@ -37,6 +37,7 @@ import {
 } from '@/components/support/form-kit'
 import { fieldClass, impactTone, labelClass, Notice, TlpChip } from '@/components/support/ui'
 import { submitIncidentAction } from '@/lib/actions/incident'
+import { PGP_KEY_EVENT, track } from '@/lib/analytics'
 import type { IncidentFormState } from '@/lib/support/form-state'
 
 type Locale = 'id' | 'en'
@@ -101,6 +102,11 @@ function IncidentFormInner({
         ? invalid.querySelector<HTMLElement>('input')
         : invalid
     target?.focus()
+  }, [state])
+
+  useEffect(() => {
+    if (state.status === 'success' && state.report)
+      track('incident_reported', { kind: state.report.kind, impact: state.report.impact })
   }, [state])
 
   if (state.status === 'success' && state.report)
@@ -375,7 +381,11 @@ function IncidentFormInner({
                 email: csirtEmail,
                 mail: (chunks) => <a href={`mailto:${csirtEmail}`}>{chunks}</a>,
                 key: (chunks) => (
-                  <a href={keyUrl} className="inline-flex items-center gap-1">
+                  <a
+                    href={keyUrl}
+                    data-analytics={PGP_KEY_EVENT}
+                    className="inline-flex items-center gap-1"
+                  >
                     <KeyRound className="size-3.5" aria-hidden />
                     {chunks}
                   </a>

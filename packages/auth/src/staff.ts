@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { nextCookies } from 'better-auth/next-js'
 import { admin, haveIBeenPwned, twoFactor } from 'better-auth/plugins'
 import { MongoClient, ObjectId } from 'mongodb'
+import { mongoTransactionsEnabled } from './mongo-options'
 import { ac, roles } from './permissions'
 
 /**
@@ -37,7 +38,7 @@ export function createStaffAuth({ sendEmail }: { sendEmail: StaffEmailSender }) 
     basePath: '/api/auth',
     secret,
     trustedOrigins: [baseURL],
-    database: mongodbAdapter(db, { client }),
+    database: mongodbAdapter(db, { client, transaction: mongoTransactionsEnabled() }),
     user: { modelName: 'staff_users' },
     account: { modelName: 'staff_accounts' },
     verification: { modelName: 'staff_verifications' },

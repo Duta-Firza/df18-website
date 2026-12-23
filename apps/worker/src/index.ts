@@ -14,6 +14,7 @@ const schedules: { job: JobName; pattern: string; lockSeconds: number }[] = [
   { job: 'refresh-feeds', pattern: '0 */30 * * * *', lockSeconds: 600 },
   { job: 'close-resolved-tickets', pattern: '0 15 * * * *', lockSeconds: 300 },
   { job: 'sla-check', pattern: '40 * * * * *', lockSeconds: 55 },
+  { job: 'analytics-rollup', pattern: '50 */5 * * * *', lockSeconds: 280 },
 ]
 
 const log = (job: string, message: string, extra?: unknown) =>

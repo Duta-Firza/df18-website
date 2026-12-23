@@ -10,6 +10,7 @@ import { getTranslations } from 'next-intl/server'
 import { Icon } from '@/components/icon'
 import { ContactCta } from '@/components/sections/contact-cta'
 import { DraftNotice, PageHero } from '@/components/solutions/page-hero'
+import { ctaEvent } from '@/lib/analytics'
 import { getPillar, getPillars, getServices } from '@/lib/data'
 import { routes } from '@/lib/links'
 import { pillarTheme } from '@/lib/pillar-theme'
@@ -58,13 +59,18 @@ export default async function PillarPage(props: PageProps<'/[locale]/solutions/[
         notice={pillar.draft ? <DraftNotice>{common('draftNotice')}</DraftNotice> : null}
         actions={
           <>
-            <a href="#services" className={buttonVariants({ size: 'lg' })}>
+            <a
+              href="#services"
+              className={buttonVariants({ size: 'lg' })}
+              data-analytics={ctaEvent('#services')}
+            >
               {t('servicesTitle', { pillar: name })}
               <ArrowRight aria-hidden />
             </a>
             <Link
               href={link(routes.contact)}
               className={buttonVariants({ variant: 'secondary', size: 'lg' })}
+              data-analytics={ctaEvent(routes.contact)}
             >
               {nav('contactUs')}
             </Link>

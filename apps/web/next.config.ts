@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
     '@df18/storage',
     '@df18/auth',
     '@df18/ticketing',
+    '@df18/analytics',
   ],
   poweredByHeader: false,
   experimental: {

@@ -2,8 +2,9 @@
 
 import { MailCheck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { trackTicketAction } from '@/lib/actions/support-tickets'
+import { track } from '@/lib/analytics'
 import { Altcha, FormMessage, SubmitButton, TextField, useFormAction } from './form-kit'
 
 /** "Track my ticket": always answers with the same neutral confirmation. */
@@ -37,6 +38,10 @@ function TrackFormInner({
   const t = useTranslations('support.track')
   const { state, formAction, pending, onSubmit } = useFormAction(trackTicketAction)
   const err = state.fields ?? {}
+
+  useEffect(() => {
+    if (state.status === 'success') track('ticket_track_requested')
+  }, [state])
 
   if (state.status === 'success') {
     return (

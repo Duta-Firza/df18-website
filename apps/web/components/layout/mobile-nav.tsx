@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useId, useState } from 'react'
 import { Icon } from '@/components/icon'
 import { useLink } from '@/components/site-provider'
+import { ctaEvent } from '@/lib/analytics'
 import { routes } from '@/lib/links'
 import { pillarTheme } from '@/lib/pillar-theme'
 import { LocaleSwitcher } from './locale-switcher'
@@ -117,11 +118,16 @@ export function MobileNav({ nav }: { nav: HeaderNav }) {
           <div className="mt-6 grid grid-cols-2 gap-3">
             <Link
               href={link(routes.reportIncident)}
+              data-analytics={ctaEvent(routes.reportIncident)}
               className={buttonVariants({ variant: 'secondary' })}
             >
               {nav.labels.reportIncident}
             </Link>
-            <Link href={link(routes.contact)} className={buttonVariants()}>
+            <Link
+              href={link(routes.contact)}
+              data-analytics={ctaEvent(routes.contact)}
+              className={buttonVariants()}
+            >
               {nav.labels.contactUs}
             </Link>
           </div>

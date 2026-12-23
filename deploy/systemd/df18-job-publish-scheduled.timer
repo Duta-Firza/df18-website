@@ -1,0 +1,11 @@
+# every minute
+[Unit]
+Description=DF18 job publish-scheduled (every minute)
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Unit=df18-job@publish-scheduled.service
+
+[Install]
+WantedBy=timers.target

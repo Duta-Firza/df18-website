@@ -1,5 +1,6 @@
 import type { RichDoc } from '@df18/content'
 import { Fragment, type ReactNode } from 'react'
+import { PGP_KEY_EVENT } from '@/lib/analytics'
 
 type Mark = { type: string; attrs?: Record<string, unknown> }
 type Node = {
@@ -82,6 +83,7 @@ export function RichText({
               <a
                 href={href.startsWith('/') ? resolveLink(href) : href}
                 {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                {...(/\/pgp-key\.asc$/i.test(href) ? { 'data-analytics': PGP_KEY_EVENT } : {})}
               >
                 {child}
               </a>

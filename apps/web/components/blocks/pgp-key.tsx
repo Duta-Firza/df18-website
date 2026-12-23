@@ -1,6 +1,7 @@
 import { Container, Section } from '@df18/ui/components/layout'
 import { Download, KeyRound } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
+import { PGP_KEY_EVENT } from '@/lib/analytics'
 import { getSettings } from '@/lib/data'
 import { CopyButton } from './copy-button'
 import { BlockHeading } from './heading'
@@ -35,6 +36,7 @@ export async function PgpKeyBlock({ data, locale, ctx }: BlockProps<'pgpKey'>) {
           <a
             href={keyUrl}
             download
+            data-analytics={PGP_KEY_EVENT}
             className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
           >
             <Download className="size-4" aria-hidden />

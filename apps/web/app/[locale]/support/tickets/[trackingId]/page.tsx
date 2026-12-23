@@ -23,6 +23,7 @@ import { ReplyForm } from '@/components/support/reply-form'
 import { SupportHeader } from '@/components/support/support-header'
 import { TicketThread } from '@/components/support/ticket-thread'
 import { Notice, Panel, StatusBadge, TlpChip } from '@/components/support/ui'
+import { TrackEvent } from '@/components/track-event'
 import { closeTicketAction, reopenTicketAction } from '@/lib/actions/support-tickets'
 import { routes } from '@/lib/links'
 import { getLinker } from '@/lib/server-context'
@@ -74,20 +75,20 @@ export default async function TicketPage(props: Props) {
   const canReopen = canCustomerReopen(lifecycle)
 
   const noticeKey = one(sp.notice)
-  const notice =
-    one(sp.created) === '1' ? (
-      <Notice tone="success">
-        {t('createdNotice', { id: ticket.trackingId, email: ticket.requester.email })}
-      </Notice>
-    ) : noticeKey === 'replied' ? (
-      <Notice tone="success">{t('repliedNotice')}</Notice>
-    ) : noticeKey === 'closed' ? (
-      <Notice tone="success">{t('closedNotice')}</Notice>
-    ) : noticeKey === 'reopened' ? (
-      <Notice tone="success">{t('reopenedNotice')}</Notice>
-    ) : noticeKey === 'error' ? (
-      <Notice tone="danger">{t('errorNotice')}</Notice>
-    ) : null
+  const created = one(sp.created) === '1'
+  const notice = created ? (
+    <Notice tone="success">
+      {t('createdNotice', { id: ticket.trackingId, email: ticket.requester.email })}
+    </Notice>
+  ) : noticeKey === 'replied' ? (
+    <Notice tone="success">{t('repliedNotice')}</Notice>
+  ) : noticeKey === 'closed' ? (
+    <Notice tone="success">{t('closedNotice')}</Notice>
+  ) : noticeKey === 'reopened' ? (
+    <Notice tone="success">{t('reopenedNotice')}</Notice>
+  ) : noticeKey === 'error' ? (
+    <Notice tone="danger">{t('errorNotice')}</Notice>
+  ) : null
 
   const details: [string, ReactNode][] = [
     [t('status'), <StatusBadge key="s" status={ticket.status} locale={locale} />],
@@ -155,6 +156,19 @@ export default async function TicketPage(props: Props) {
       <Container className="grid gap-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-8">
           {notice}
+          {/* Analytics: the confirmations after opening a ticket and after rating it. */}
+          {created ? (
+            <TrackEvent
+              name="ticket_submitted"
+              props={{
+                category: ticket.category.key,
+                signed_in: access.via === 'account' ? 'yes' : 'no',
+              }}
+            />
+          ) : null}
+          {noticeKey === 'rated' && ticket.csat ? (
+            <TrackEvent name="csat_submitted" props={{ rating: ticket.csat.rating }} />
+          ) : null}
           {ticket.incident ? (
             <IncidentPanel
               incident={ticket.incident}

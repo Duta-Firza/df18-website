@@ -15,7 +15,7 @@ import type { StorageDriver } from './driver'
 import { buildKey, isValidKey, sanitizeFilename } from './keys'
 import { createLocalDriver } from './local'
 import { contentTypeForKey } from './mime'
-import { createS3Driver } from './s3'
+import { createS3Driver, s3ClientConfig, s3OptionsFromEnv } from './s3'
 
 type Harness = {
   driver: StorageDriver
@@ -164,6 +164,54 @@ describe('local driver filesystem', () => {
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('s3 driver on S3-compatible stores', () => {
+  it('treats 404 NoSuchKey on delete as already deleted (GCS)', async () => {
+    const mock = mockClient(S3Client)
+    try {
+      mock
+        .on(DeleteObjectCommand)
+        .rejects(new NoSuchKey({ message: 'No such object', $metadata: { httpStatusCode: 404 } }))
+      const driver = createS3Driver({
+        bucket: 'df18-media',
+        region: 'auto',
+        endpoint: 'https://storage.googleapis.com',
+        publicUrl: 'https://storage.googleapis.com/df18-media',
+        client: new S3Client({ region: 'auto' }),
+      })
+      await expect(driver.delete('2026/10/gone.png')).resolves.toBeUndefined()
+      mock.on(DeleteObjectCommand).rejects(new Error('AccessDenied'))
+      await expect(driver.delete('2026/10/gone.png')).rejects.toThrow('AccessDenied')
+    } finally {
+      mock.restore()
+    }
+  })
+})
+
+describe('s3 client config', () => {
+  const gcs = s3OptionsFromEnv({
+    S3_BUCKET: 'df18-media',
+    S3_ENDPOINT: 'https://storage.googleapis.com',
+    S3_FORCE_PATH_STYLE: 'true',
+    S3_PUBLIC_URL: 'https://storage.googleapis.com/df18-media',
+  })
+
+  it('sends only required checksums to S3-compatible endpoints (GCS, R2, MinIO)', () => {
+    expect(gcs.region).toBe('auto')
+    expect(s3ClientConfig(gcs)).toMatchObject({
+      endpoint: 'https://storage.googleapis.com',
+      forcePathStyle: true,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
+    })
+  })
+
+  it('keeps the SDK checksum defaults on AWS S3', () => {
+    const config = s3ClientConfig({ ...gcs, endpoint: undefined, region: 'ap-southeast-3' })
+    expect(config).not.toHaveProperty('requestChecksumCalculation')
+    expect(config).not.toHaveProperty('responseChecksumValidation')
   })
 })
 

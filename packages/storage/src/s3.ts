@@ -4,6 +4,7 @@ import {
   PutObjectCommand,
   S3Client,
   S3ServiceException,
+  type S3ClientConfig,
 } from '@aws-sdk/client-s3'
 import type { StorageDriver } from './driver'
 import { assertValidKey } from './keys'
@@ -46,20 +47,30 @@ const isNotFound = (error: unknown) =>
       error.$metadata?.httpStatusCode === 404
     : (error as { name?: string })?.name === 'NoSuchKey'
 
+/**
+ * Client config. S3-compatible stores (custom endpoint: Google Cloud Storage, R2, MinIO) only get the
+ * checksums S3 requires: the SDK's default CRC32 checksum headers/trailers aren't supported everywhere
+ * (GCS's XML API rejects them).
+ */
+export function s3ClientConfig(options: S3DriverOptions): S3ClientConfig {
+  return {
+    region: options.region,
+    endpoint: options.endpoint,
+    forcePathStyle: options.forcePathStyle,
+    credentials:
+      options.accessKeyId && options.secretAccessKey
+        ? { accessKeyId: options.accessKeyId, secretAccessKey: options.secretAccessKey }
+        : undefined, // default provider chain (instance role, env, …)
+    ...(options.endpoint
+      ? { requestChecksumCalculation: 'WHEN_REQUIRED', responseChecksumValidation: 'WHEN_REQUIRED' }
+      : {}),
+  }
+}
+
 export function createS3Driver(options: S3DriverOptions): StorageDriver {
   const { bucket, publicUrl } = options
   const base = publicUrl.replace(/\/+$/, '')
-  const client =
-    options.client ??
-    new S3Client({
-      region: options.region,
-      endpoint: options.endpoint,
-      forcePathStyle: options.forcePathStyle,
-      credentials:
-        options.accessKeyId && options.secretAccessKey
-          ? { accessKeyId: options.accessKeyId, secretAccessKey: options.secretAccessKey }
-          : undefined, // default provider chain (instance role, env, …)
-    })
+  const client = options.client ?? new S3Client(s3ClientConfig(options))
 
   return {
     name: 's3',
@@ -94,8 +105,12 @@ export function createS3Driver(options: S3DriverOptions): StorageDriver {
       }
     },
     async delete(key) {
-      // S3 DeleteObject is idempotent (204 for missing keys).
-      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: assertValidKey(key) }))
+      // Idempotent: S3 answers 204 for a missing key, GCS's S3-compatible API answers 404 NoSuchKey.
+      try {
+        await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: assertValidKey(key) }))
+      } catch (error) {
+        if (!isNotFound(error)) throw error
+      }
     },
     publicUrl(key) {
       return `${base}/${assertValidKey(key)}`

@@ -8,6 +8,7 @@ import { getTranslations } from 'next-intl/server'
 import { SupportHeader } from '@/components/support/support-header'
 import { TicketForm } from '@/components/support/ticket-form'
 import { Panel } from '@/components/support/ui'
+import { PGP_KEY_EVENT } from '@/lib/analytics'
 import { getCustomer } from '@/lib/customer-auth'
 import { getSettings } from '@/lib/data'
 import { routes } from '@/lib/links'
@@ -87,6 +88,7 @@ export default async function NewTicketPage(props: PageProps<'/[locale]/support/
                 {t('tip4')}{' '}
                 <a
                   href={`${ctx.csirtUrl ?? ctx.webUrl}/pgp-key.asc`}
+                  data-analytics={PGP_KEY_EVENT}
                   className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
                 >
                   <KeyRound className="size-3.5" aria-hidden />

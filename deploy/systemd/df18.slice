@@ -1,0 +1,14 @@
+# Resource limits for every df18 process on the shared VM (dutafirza.com runs on the same host).
+# The whole slice can never take more than MemoryMax of RAM, gets half the CPU/IO weight of other
+# services under contention, and is preferred by the OOM killer (see OOMScoreAdjust in the units).
+[Unit]
+Description=DF18 (df18.co.id) services
+Before=slices.target
+
+[Slice]
+MemoryAccounting=yes
+MemoryHigh=700M
+MemoryMax=850M
+MemorySwapMax=300M
+CPUWeight=50
+IOWeight=50
