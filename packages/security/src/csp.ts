@@ -41,6 +41,8 @@ export function staticSecurityHeaders() {
     },
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
     { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
-    ...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]),
+    // No includeSubDomains/preload: other df18.co.id subdomains (cPanel webmail, tms, acms, ...) live on
+    // other hosts, some without valid HTTPS, and HSTS on the apex would lock visitors out of them.
+    ...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000' }]),
   ]
 }
