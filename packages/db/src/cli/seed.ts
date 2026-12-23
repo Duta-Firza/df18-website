@@ -1,7 +1,9 @@
 /**
  * Seeds initial content. Existing documents are left untouched unless --force is given,
  * so re-running never overwrites edits made in the CMS.
- * Run: pnpm db:seed [--force]
+ * --if-empty seeds only a database without site settings (a first deploy) and otherwise does
+ * nothing, so content deleted in the CMS is not brought back (deploy/vm/activate.sh uses it).
+ * Run: pnpm db:seed [--force | --if-empty]
  */
 import { pageSchema } from '@df18/content/blocks'
 import * as seed from '@df18/content/seed'
@@ -22,6 +24,11 @@ import {
 } from '../models'
 
 const force = process.argv.includes('--force')
+const ifEmpty = process.argv.includes('--if-empty')
+if (force && ifEmpty) {
+  console.error('--force and --if-empty cannot be combined')
+  process.exit(2)
+}
 const slug = (s: string) =>
   s
     .toLowerCase()
@@ -47,6 +54,12 @@ async function upsert<T>(
 }
 
 await connectDb()
+
+if (ifEmpty && (await SettingsModel.exists({ key: 'global' }))) {
+  console.log('site settings exist: seed skipped (--if-empty)')
+  await disconnectDb()
+  process.exit(0)
+}
 
 await upsert(SettingsModel, [
   { filter: { key: 'global' }, doc: { key: 'global', value: seed.settings } },

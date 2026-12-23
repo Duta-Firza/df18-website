@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Activates a release on the VM. Run as user df18 (GitHub Actions does this over SSH):
 #   bash /opt/df18/releases/<id>/ops/activate.sh <id>
-# migrate → point `current` at the release → restart df18-web + df18-admin → health check.
-# A failed health check points `current` back at the previous release and restarts it.
+# migrate → seed an empty database → point `current` at the release → restart df18-web + df18-admin
+# → health check. A failed health check points `current` back at the previous release and restarts
+# it; on the first deploy there is none, so the new release stays in place for diagnosis.
 set -euo pipefail
 
 BASE=/opt/df18
@@ -15,11 +16,17 @@ SYSTEMCTL=/usr/bin/systemctl
 log() { echo "[activate] $*"; }
 fail() { echo "[activate] ERROR: $*" >&2; exit 1; }
 
-for part in web/apps/web/server.js admin/apps/admin/server.js tools/migrate.mjs ops/run-job.sh; do
+for part in web/apps/web/server.js admin/apps/admin/server.js tools/migrate.mjs tools/seed.mjs ops/run-job.sh; do
   [ -e "$NEW/$part" ] || fail "release $REL is incomplete (missing $part)"
 done
 [ -r "$ENV_FILE" ] || fail "$ENV_FILE is missing"
-PREV="$(readlink -f "$BASE/current" 2>/dev/null || true)"
+# The release `current` points at now, if any. readlink -e (unlike -f) fails for a missing link,
+# and only a directory under releases/ counts.
+PREV=""
+if [ -L "$BASE/current" ]; then
+  PREV="$(readlink -e "$BASE/current" 2>/dev/null || true)"
+  case "$PREV" in "$BASE"/releases/?*) [ -d "$PREV" ] || PREV="" ;; *) PREV="" ;; esac
+fi
 
 restart() { sudo -n "$SYSTEMCTL" restart df18-web.service df18-admin.service; }
 
@@ -38,6 +45,9 @@ healthy() {
 # Collections, indexes and data migrations are idempotent; the old release keeps serving meanwhile.
 log "migrate ($REL)"
 (cd "$NEW/tools" && node --env-file="$ENV_FILE" migrate.mjs)
+# Initial content for an empty database only; never re-creates content deleted in the CMS.
+log "seed (only if the database is empty)"
+(cd "$NEW/tools" && node --env-file="$ENV_FILE" seed.mjs --if-empty)
 
 log "switch current → $REL"
 ln -sfn "$NEW" "$BASE/current.next"
@@ -52,6 +62,8 @@ if ! healthy; then
     mv -T "$BASE/current.next" "$BASE/current"
     restart
     healthy && log "rollback healthy" || echo "[activate] rollback is unhealthy too — check journalctl -u df18-web -u df18-admin" >&2
+  else
+    echo "[activate] no previous release to roll back to; $REL stays current — check journalctl -u df18-web -u df18-admin" >&2
   fi
   exit 1
 fi

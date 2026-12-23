@@ -184,13 +184,12 @@ Secret runtime (Mongo, auth, SMTP, HMAC) **tidak** disimpan di GitHub, hanya di 
 
 ## P9. Deploy pertama
 
-1. 🌐 push ke `main` (atau Actions → **Deploy Production** → _Run workflow_). `activate.sh` menjalankan migrate (membuat koleksi & index).
-2. 🔒 Isi konten awal, migrasi ulang (aman diulang), feed, GeoIP:
+1. 🌐 push ke `main` (atau Actions → **Deploy Production** → _Run workflow_). `activate.sh` menjalankan migrate (membuat koleksi
+   & index) lalu `seed.mjs --if-empty`: konten awal hanya diisi saat database belum punya site settings, jadi deploy berikutnya
+   tidak pernah memunculkan lagi konten yang dihapus di CMS.
+2. 🔒 Feed dan GeoIP pertama kali:
 
    ```bash
-   cd /opt/df18/current/tools
-   sudo -u df18 node --env-file=/opt/df18/shared/.env seed.mjs
-   sudo -u df18 node --env-file=/opt/df18/shared/.env migrate.mjs
    sudo -u df18 /opt/df18/current/ops/run-job.sh refresh-feeds
    sudo systemctl start df18-geoip.service
    ```
