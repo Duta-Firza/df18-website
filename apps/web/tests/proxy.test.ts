@@ -55,6 +55,10 @@ describe('legacy redirects (single 301 hop)', () => {
     ['/id/about', `${WEB}/about`],
     ['/csirt/rfc2350', `${CSIRT}/rfc2350`],
     ['/en/csirt', `${CSIRT}/en`],
+    ['/blog/2023/10/09/mid-year-state-of-cyber-security-apac', `${WEB}/newsroom`],
+    ['/blog/', `${WEB}/newsroom`],
+    ['/en/blog/2024/01/15/some-post/', `${WEB}/en/newsroom`],
+    ['/en/pgp-key.asc', `${WEB}/pgp-key.asc`],
   ]
   for (const [from, to] of corporate)
     it(`df18.co.id${from}`, () => expectSingleRedirect(`${WEB}${from}`, to))
@@ -69,6 +73,7 @@ describe('legacy redirects (single 301 hop)', () => {
     ['/en/support', `${WEB}/en/support`],
     ['/support/track/', `${WEB}/support/track`],
     ['/tims/index.php', `${WEB}/support`],
+    ['/en/pgp-key.asc', `${CSIRT}/pgp-key.asc`],
   ]
   for (const [from, to] of csirt) {
     it(`csirt.df18.co.id${from}`, () => {
@@ -79,7 +84,14 @@ describe('legacy redirects (single 301 hop)', () => {
   }
 
   it('returns 410 for WordPress endpoints', () => {
-    for (const path of ['/wp-login.php', '/xmlrpc.php', '/wp-admin/', '/wp-json/wp/v2/users']) {
+    for (const path of [
+      '/wp-login.php',
+      '/xmlrpc.php',
+      '/wp-admin/',
+      '/wp-json/wp/v2/users',
+      '/wp-cron.php',
+      '/wp-content/uploads/2025/06/opswat-1024x465.jpg',
+    ]) {
       expect(proxy(request(`${WEB}${path}`)).status, path).toBe(410)
     }
   })

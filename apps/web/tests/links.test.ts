@@ -26,6 +26,13 @@ describe('href', () => {
   it('serves CSIRT under /csirt without a separate host', () => {
     expect(href('id', '/csirt/rfc2350', singleDomain)).toBe('/csirt/rfc2350')
   })
+  it('never prefixes files and non-page routes with /en', () => {
+    expect(href('en', '/pgp-key.asc', csirtSite)).toBe(`${web}/pgp-key.asc`)
+    expect(href('en', '/pgp-key.asc', corporate)).toBe('/pgp-key.asc')
+    expect(href('en', '/feed.xml', corporate)).toBe('/feed.xml')
+    expect(href('en', '/media/logo.png', corporate)).toBe('/media/logo.png')
+    expect(href('en', '/newsroom', corporate)).toBe('/en/newsroom')
+  })
   it('passes through external, mailto and hash links', () => {
     expect(href('en', 'https://example.com', corporate)).toBe('https://example.com')
     expect(href('en', 'mailto:a@b.c', corporate)).toBe('mailto:a@b.c')

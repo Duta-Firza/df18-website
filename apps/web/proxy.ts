@@ -83,5 +83,8 @@ export const config = {
     '/tims/:path*',
     '/wp-login.php',
     '/xmlrpc.php',
+    '/wp-cron.php',
+    '/wp-content/:path*',
+    '/en/pgp-key.asc',
   ],
 }

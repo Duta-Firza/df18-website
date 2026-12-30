@@ -26,7 +26,12 @@ const csirt: Record<string, string> = {
   '/cyber-news': '/threat-feed',
 }
 
-const gone = /^\/(wp-login\.php|xmlrpc\.php|wp-admin(\/.*)?|wp-json(\/.*)?|wp-includes(\/.*)?)$/
+// WordPress endpoints and old uploads (wp-content) no longer exist: 410 tells crawlers to drop them.
+const gone =
+  /^\/(wp-login\.php|xmlrpc\.php|wp-cron\.php|wp-admin(\/.*)?|wp-json(\/.*)?|wp-includes(\/.*)?|wp-content(\/.*)?)$/
+
+/** Old WordPress blog posts (/blog/2023/10/09/slug) were not migrated: send them to the newsroom. */
+const blog = /^(\/en)?\/blog(\/.*)?$/
 
 /**
  * Resolve a legacy URL to a single 301 (or 410 for WordPress endpoints).
@@ -41,6 +46,8 @@ export function resolveLegacyRedirect(
 ): RedirectTarget | null {
   const p = path.length > 1 ? path.replace(/\/+$/, '') : path
   if (gone.test(p)) return { status: 410 }
+  // The key file has no English variant (an earlier English page linked to /en/pgp-key.asc).
+  if (p === '/en/pgp-key.asc') return { status: 301, location: '/pgp-key.asc' }
 
   const csirtBase = bases.csirtUrl ?? `${bases.webUrl}/csirt`
   // On the main host without a separate CSIRT host, CSIRT pages sit under /csirt.
@@ -61,6 +68,8 @@ export function resolveLegacyRedirect(
   }
 
   if (corporate[p]) return { status: 301, location: corporate[p] }
+  const post = blog.exec(p)
+  if (post) return { status: 301, location: `${post[1] ?? ''}/newsroom` }
   if (p === '/tims' || p.startsWith('/tims/')) {
     if (p.startsWith('/tims/admin'))
       return { status: 301, location: bases.adminUrl ? `${bases.adminUrl}/` : '/support' }

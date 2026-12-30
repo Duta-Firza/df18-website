@@ -16,7 +16,10 @@ export function href(locale: Locale, path: string, ctx?: SiteContext): string {
   const separateCsirt = Boolean(ctx?.csirtUrl)
   const target = isCsirt && separateCsirt ? 'csirt' : 'corporate'
   const sitePath = isCsirt && separateCsirt ? clean.slice('/csirt'.length) || '/' : clean
-  const localized = locale === 'en' ? (sitePath === '/' ? '/en' : `/en${sitePath}`) : sitePath
+  // Files (/pgp-key.asc, /feed.xml) and non-page routes (/media/…, /api/…) have no /en variant.
+  const localeNeutral = /\.[a-z0-9]{2,5}$/i.test(sitePath) || /^\/(media|api)\//.test(sitePath)
+  const localized =
+    locale === 'en' && !localeNeutral ? (sitePath === '/' ? '/en' : `/en${sitePath}`) : sitePath
   const withHash = hash ? `${localized}#${hash}` : localized
   if (!ctx || target === ctx.site) return withHash
   return `${target === 'csirt' ? ctx.csirtUrl : ctx.webUrl}${withHash}`
