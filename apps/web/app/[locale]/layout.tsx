@@ -42,12 +42,8 @@ export async function generateMetadata(props: LayoutProps<'/[locale]'>): Promise
   }
 }
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#060b15' },
-    { media: '(prefers-color-scheme: light)', color: '#f3f6fa' },
-  ],
-}
+// Light is the default theme (dark only when chosen with the toggle), whatever the OS prefers.
+export const viewport: Viewport = { themeColor: '#f3f6fa' }
 
 
 export default async function RootLayout({ children, params }: LayoutProps<'/[locale]'>) {
@@ -68,7 +64,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
   return (
     <html
       lang={locale}
-      data-theme="dark"
+      data-theme="light"
       // Lets Next.js switch off CSS smooth scrolling while it restores scroll on navigation.
       data-scroll-behavior="smooth"
       data-site={ctx.site}

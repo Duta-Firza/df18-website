@@ -74,24 +74,31 @@ export async function SiteHeader() {
       {/* Glass lives on a background layer: backdrop-filter on <header> itself would trap the fixed mobile drawer. */}
       <div aria-hidden className="glass absolute inset-0 -z-10" />
       <div className="mx-auto flex h-[var(--header-h)] max-w-7xl items-center gap-4 px-4 sm:px-6 lg:gap-6 lg:px-8">
-        <Link
-          href={link(isCsirt ? routes.csirt : '/')}
-          className="flex shrink-0 items-center gap-3"
-          aria-label={isCsirt ? 'DF18-CSIRT' : 'DF18'}
-        >
-          <Logo className="h-9 w-auto sm:h-10" />
-          {isCsirt ? (
-            <span className="border-l border-line pl-3 font-mono text-xs leading-tight font-semibold tracking-[0.2em] text-danger uppercase">
+        {isCsirt ? (
+          // The DF18 logo always leads to the corporate site (absolute URL from the CSIRT host);
+          // the CSIRT label next to it leads to the CSIRT home.
+          <div className="flex shrink-0 items-center gap-3">
+            <Link href={link('/')} aria-label="DF18 — df18.co.id">
+              <Logo className="h-9 w-auto sm:h-10" />
+            </Link>
+            <Link
+              href={link(routes.csirt)}
+              aria-label="DF18-CSIRT"
+              className="border-l border-line pl-3 font-mono text-xs leading-tight font-semibold tracking-[0.2em] text-danger uppercase"
+            >
               CSIRT
-            </span>
-          ) : (
+            </Link>
+          </div>
+        ) : (
+          <Link href={link('/')} className="flex shrink-0 items-center gap-3" aria-label="DF18">
+            <Logo className="h-9 w-auto sm:h-10" />
             <span className="hidden border-l border-line pl-3 font-mono text-[10px] leading-tight tracking-[0.2em] text-subtle uppercase xl:block">
               PT Duta
               <br />
               Firza Mulia
             </span>
-          )}
-        </Link>
+          </Link>
+        )}
         <DesktopNav nav={nav} />
         <div className="ml-auto flex items-center gap-2">
           <LocaleSwitcher className="hidden sm:flex" />

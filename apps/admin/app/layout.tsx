@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export const viewport: Viewport = { themeColor: '#060b15' }
+export const viewport: Viewport = { themeColor: '#f3f6fa' }
 
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +18,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="id"
-      data-theme="dark"
+      data-theme="light"
       // Lets Next.js switch off CSS smooth scrolling while it restores scroll on navigation.
       data-scroll-behavior="smooth"
       suppressHydrationWarning
